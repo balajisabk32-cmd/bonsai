@@ -19,3 +19,12 @@ Copy this section into any project's `AGENTS.md` (Codex, Cursor, Aider, Gemini C
 - Screenshots come back at half size. If text is too small to read, zoom into that region (full detail, few
   tokens) instead of retaking the whole page at full scale.
 - Scripts run in the page must return only the values you need (a count, a few fields), never whole DOM trees or objects.
+
+## Writing code (output is the most expensive token)
+
+- Think first: state assumptions, and ask when the request is unclear instead of building the wrong thing.
+- Simplest change that fully works: no speculative features, options, abstractions or "for later" code.
+- Surgical edits: change only the lines the task needs, with Edit, never rewrite whole files. Touch nothing unrelated.
+- Goal-driven: define the check that proves it works (a test, a command), run it, stop when it passes.
+- Short replies: what changed and what is not verified. No recaps, no restating the code.
+- Between build steps: update `.bonsai/notes.md`, then `/clear` (or start a new session) for the next step.
