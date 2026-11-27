@@ -33,6 +33,7 @@ This is a **hypothesis, not a finding.** Everything below exists to test it chea
 | # | Component | Purpose | Ships independently? |
 |---|---|---|---|
 | 0 | Read guard (`packages/guard`) | Deny the first full read of a big file and return its outline; agent reads ranges | Yes (built) |
+| 0b | Output squeezer (`bonsai-run`) | Keep errors + summary of noisy commands, full log on disk; any agent via AGENTS.md | Yes (built) |
 | 1 | `bonsai stats` | Parse Claude Code session transcripts into real, API-equivalent cost breakdowns | Yes |
 | 2 | `bonsai slice` (MCP tool `slice_code`, `slice_from_failure`) | Return a syntactically valid, conservative dependence slice of a function | Only if gates pass |
 | 3 | `bonsai verify` | Dynamic oracles that test slice soundness against real test runs | Supports #2 |

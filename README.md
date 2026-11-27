@@ -24,6 +24,21 @@ Install by adding this to `.claude/settings.json` (project) or `~/.claude/settin
 
 Threshold: `BONSAI_READ_MAX_LINES` (default 300).
 
+## Output squeezer (cuts tokens, any agent)
+
+```
+node packages/squeeze/run.js -- npm test
+```
+
+Runs the command, keeps errors (with their stack lines), failures, warnings and the summary, drops passing lines,
+progress bars and repeats, and keeps the exit code. When it cuts anything, it saves the full log
+(owner-only, outside the repo) and prints the path, so the agent can read exact lines instead of rerunning.
+Budget: `BONSAI_RUN_BUDGET` (default 120 lines).
+
+Works with any agent that runs shell commands: copy [AGENTS.md](AGENTS.md) into your project's `AGENTS.md` or `CLAUDE.md`.
+
+Measured on a real Next.js frontend: `npm ls --all` 76k → 3.8k characters (95% less).
+
 ## Stats (measures)
 
 ```

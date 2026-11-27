@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// bonsai run -- <command>: run it, print a squeezed result, keep the exit code, save the full log.
+// Agent-agnostic: any coding agent that runs shell commands can use it.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { squeeze } from './squeeze.js';
+
+const args = process.argv.slice(2);
+const cmd = (args[0] === '--' ? args.slice(1) : args).join(' ');
+if (!cmd) { console.error('usage: bonsai-run -- <command>'); process.exit(2); }
+
+const r = spawnSync(cmd, { shell: true, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+const raw = (r.stdout || '') + (r.stderr ? `\n${r.stderr}` : '') + (r.error ? `\n${r.error.message}` : '');
+const code = r.status ?? 1;
+const s = squeeze(raw, { budget: Number(process.env.BONSAI_RUN_BUDGET || 120) });
+
+let note = '';
+if (s.kept < s.total) {
+  // Full log on disk, owner-only, outside the repo: the agent can read exact lines when the summary is not enough.
+  const dir = join(process.env.LOCALAPPDATA || join(homedir(), '.cache'), 'bonsai', 'logs');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${Date.now()}-${createHash('sha256').update(cmd).digest('hex').slice(0, 8)}.log`);
+  writeFileSync(file, raw, { mode: 0o600 });
+  note = `\n[bonsai: showed ${s.kept} of ${s.total} lines; full log: ${file}]`;
+}
+process.stdout.write(`${s.text}${note}\n[exit ${code}]\n`);
+process.exit(code);
