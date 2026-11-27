@@ -21,7 +21,7 @@ This is a **hypothesis, not a finding.** Everything below exists to test it chea
 
 ### Non-goals
 - No MCP schema-trimming proxy (Claude Code already defers MCP tool schemas natively).
-- No multi-language support in v1 (TypeScript/JavaScript only).
+- Multi-language from the start for the read guard (regex outline, any language). Only the slicer stays TypeScript-only in v1.
 - No inter-procedural whole-program slicing in v1.
 - No Antigravity or other-platform port until Claude Code results are validated.
 - No custom edit tool (`patch_symbol`) unless Phase 0 proves native `Edit` fails with partial reads.
@@ -32,6 +32,7 @@ This is a **hypothesis, not a finding.** Everything below exists to test it chea
 
 | # | Component | Purpose | Ships independently? |
 |---|---|---|---|
+| 0 | Read guard (`packages/guard`) | Deny the first full read of a big file and return its outline; agent reads ranges | Yes (built) |
 | 1 | `bonsai stats` | Parse Claude Code session transcripts into real, API-equivalent cost breakdowns | Yes |
 | 2 | `bonsai slice` (MCP tool `slice_code`, `slice_from_failure`) | Return a syntactically valid, conservative dependence slice of a function | Only if gates pass |
 | 3 | `bonsai verify` | Dynamic oracles that test slice soundness against real test runs | Supports #2 |

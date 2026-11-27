@@ -1,0 +1,46 @@
+# Bonsai
+
+Cut what Claude Code reads, and measure the real bill. Works for any language.
+
+## Read guard (cuts tokens)
+
+When the agent asks for a **full read of a big file** (over 300 lines), the hook denies it once and hands back the
+file's outline (every class, function and heading with its line range). The agent then reads only the ranges it needs.
+If it asks for the same full read again, the read goes through, so the agent never gets stuck.
+
+Works on JS/TS, Python, Go, Rust, Java, C#, Kotlin, PHP, Ruby and Markdown. Small, binary or unstructured files are untouched.
+
+Install by adding this to `.claude/settings.json` (project) or `~/.claude/settings.json` (all projects):
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Read", "hooks": [{ "type": "command", "command": "node /path/to/bonsai/packages/guard/read-guard.js" }] }
+    ]
+  }
+}
+```
+
+Threshold: `BONSAI_READ_MAX_LINES` (default 300).
+
+## Stats (measures)
+
+```
+npm run stats              # all sessions in ~/.claude/projects
+npm run stats -- <dir> --json
+```
+
+API-equivalent USD per category (reads, shell, MCP, subagents, output, overhead), counting cache writes and the
+cost of every later turn a tool result stays in context. Run it before and after installing the guard to see the saving.
+
+## Prior art
+
+Same idea, different trade-offs: aider's repo map and Repomix `--compress` (outlines instead of full files),
+Serena (LSP symbol tools over MCP), RTK (shell output rewriting). Bonsai stays a single hook with no dependencies.
+
+## Test
+
+```
+npm test
+```
