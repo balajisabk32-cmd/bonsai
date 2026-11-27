@@ -3,7 +3,7 @@
 //   install --rules <project dir>  also appends the agent rules (AGENTS.md) to that project's CLAUDE.md
 // Idempotent: entries are found by this repo's path, replaced on install, removed on uninstall.
 // The previous settings are kept in settings.json.bonsai-backup.
-import { readFileSync, writeFileSync, existsSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, copyFileSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,10 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const cmd = (file, arg = '') => `node "${ROOT}/packages/${file}"${arg ? ` ${arg}` : ''}`;
 
 export const HOOKS = {
-  SessionStart: [{ hooks: [{ type: 'command', command: cmd('guard/capsule.js', 'inject') }] }],
+  SessionStart: [{ hooks: [
+    { type: 'command', command: cmd('guard/capsule.js', 'inject') },
+    { type: 'command', command: cmd('guard/repomap.js') },
+  ] }],
   UserPromptSubmit: [{ hooks: [{ type: 'command', command: cmd('guard/context-nudge.js') }] }],
   PreToolUse: [
     { matcher: 'Read', hooks: [{ type: 'command', command: cmd('guard/read-guard.js') }] },
@@ -44,13 +47,29 @@ export function addRules(projectDir) {
   const target = join(projectDir, 'CLAUDE.md');
   const rules = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8').replaceAll('<bonsai>', ROOT);
   const current = existsSync(target) ? readFileSync(target, 'utf8') : '';
-  if (current.includes('# Token rules (Bonsai)')) return false;
-  writeFileSync(target, `${current}${current && !current.endsWith('\n') ? '\n' : ''}\n${rules}`);
+  const start = current.indexOf('# Token rules (Bonsai)');
+  // Already there: replace that block with the current rules (they are always the file's last section).
+  const before = (start >= 0 ? current.slice(0, start) : current).trimEnd();
+  const next = before ? `${before}\n\n${rules}` : rules;
+  if (next === current) return false;
+  writeFileSync(target, next);
   return true;
+}
+
+// Per-project effort: lower thinking for projects that only get routine tasks. Writes <dir>/.claude/settings.json.
+export function setEffort(projectDir, level) {
+  const LEVELS = ['low', 'medium', 'high', 'xhigh'];
+  if (!LEVELS.includes(level)) throw new Error(`effort must be one of ${LEVELS.join(', ')}`);
+  const path = join(projectDir, '.claude', 'settings.json');
+  const s = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify({ ...s, effortLevel: level }, null, 2) + '\n');
+  return path;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [action, flag, dir] = process.argv.slice(2);
+  if (action === 'effort') { console.log(`effortLevel "${flag}" set in ${setEffort(resolve(dir || '.'), flag)}`); process.exit(0); }
   if (!['install', 'uninstall'].includes(action)) { console.error('usage: bonsai install [--rules <project dir>] | bonsai uninstall'); process.exit(2); }
   const path = join(homedir(), '.claude', 'settings.json');
   const before = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};

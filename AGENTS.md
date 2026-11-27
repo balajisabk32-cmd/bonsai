@@ -6,6 +6,9 @@ Copy this section into any project's `AGENTS.md` (Codex, Cursor, Aider, Gemini C
   `node <bonsai>/packages/squeeze/run.js -- <command>`
   It keeps errors, failures and the summary, keeps the exit code, and prints the path of the full log.
   If the summary is not enough, read only the lines you need from that log; do not rerun the command.
+- Every turn re-sends the whole conversation, so use fewer turns: decide up front which files and commands you
+  need, then request them together in one turn (several tool calls at once, or commands chained with `&&`).
+  Use the repo map given at session start instead of exploring folder by folder.
 - Before reading a big file in full, get its outline first (search for definitions, or read a range) and read only the parts you need.
 - Do not re-read a file you already read unless it changed.
 - Keep `.bonsai/notes.md` current during long work: decisions made, approaches ruled out and why, open questions,
