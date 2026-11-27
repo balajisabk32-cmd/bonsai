@@ -16,6 +16,7 @@ export const HOOKS = {
   UserPromptSubmit: [{ hooks: [{ type: 'command', command: cmd('guard/context-nudge.js') }] }],
   PreToolUse: [
     { matcher: 'Read', hooks: [{ type: 'command', command: cmd('guard/read-guard.js') }] },
+    { matcher: 'Bash', hooks: [{ type: 'command', command: cmd('squeeze/autowrap.js') }] },
     { matcher: 'mcp__.*__(computer|browser_batch)', hooks: [{ type: 'command', command: cmd('mcp-proxy/shot.js') }] },
   ],
   PostToolUse: [

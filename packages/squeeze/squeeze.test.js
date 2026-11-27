@@ -21,6 +21,15 @@ test('repeated lines collapse', () => {
   assert.equal(squeeze('warn x\nwarn x\nwarn x').text, 'warn x  [x3]');
 });
 
+test('autowrap picks noisy commands only, and the wrapped command round-trips exactly', async () => {
+  const { wrap } = await import('./autowrap.js');
+  for (const c of ['npm test', 'cd app && npm run build 2>&1 | tail -5', 'npx vitest run', 'git log --stat', 'cargo test'])
+    assert.ok(wrap(c), c);
+  for (const c of ['ls', 'npm run dev', 'git status', 'echo test', 'git log -n 5', 'vitest --watch']) assert.equal(wrap(c), null, c);
+  const orig = `cd "a b" && npm test -- --grep 'x|y' $HOME`;
+  assert.equal(Buffer.from(wrap(orig).split('--b64 ')[1], 'base64').toString(), orig);
+});
+
 test('run keeps the exit code', () => {
   const r = spawnSync(process.execPath, ['packages/squeeze/run.js', '--', 'node -e "process.exit(3)"'], { encoding: 'utf8' });
   assert.equal(r.status, 3);

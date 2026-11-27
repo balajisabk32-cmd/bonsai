@@ -10,10 +10,16 @@ import { squeeze } from './squeeze.js';
 import { repeatRef } from './seen.js';
 
 const args = process.argv.slice(2);
-const cmd = (args[0] === '--' ? args.slice(1) : args).join(' ');
+// --b64: the command arrives encoded (from the auto-wrap hook), so its pipes, quotes and && stay intact.
+const cmd = args[0] === '--b64' ? Buffer.from(args[1] || '', 'base64').toString('utf8')
+  : (args[0] === '--' ? args.slice(1) : args).join(' ');
 if (!cmd) { console.error('usage: bonsai-run -- <command>'); process.exit(2); }
 
-const r = spawnSync(cmd, { shell: true, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+// Run in the caller's shell (e.g. Git Bash on Windows) so the command means what the agent wrote.
+const shell = process.env.SHELL;
+// POSIX shells: merge stderr into stdout at the source so errors stay in the order they were printed.
+const script = shell && /(ba|z|)sh(\.exe)?$/i.test(shell) ? `{ ${cmd}\n} 2>&1` : cmd;
+const r = spawnSync(script, { shell: shell || true, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
 const raw = (r.stdout || '') + (r.stderr ? `\n${r.stderr}` : '') + (r.error ? `\n${r.error.message}` : '');
 const code = r.status ?? 1;
 const s = squeeze(raw, { budget: Number(process.env.BONSAI_RUN_BUDGET || 120) });

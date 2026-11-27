@@ -64,6 +64,14 @@ Budget: `BONSAI_RUN_BUDGET` (default 120 lines).
 
 Works with any agent that runs shell commands: copy [AGENTS.md](AGENTS.md) into your project's `AGENTS.md` or `CLAUDE.md`.
 
+Claude Code wraps noisy commands automatically (installed by `bonsai install`): a `PreToolUse` hook on `Bash`
+reroutes tests, builds, linters, installs, dependency trees and long `git log`/`diff` through `bonsai-run`. The
+command travels base64-encoded and runs in the same shell, so pipes, quotes and `&&` keep their meaning, the exit
+code is unchanged, and errors stay in the order they were printed. Dev servers and watchers are never wrapped. The
+hook returns no permission decision, so Claude Code's own permission check still applies, to the wrapped command;
+allow-rules written for the plain command (e.g. `Bash(npm test:*)`) no longer match it, which means more prompts,
+never fewer.
+
 Measured on a real Next.js frontend: `npm ls --all` 76k → 3.8k characters (95% less).
 
 ## MCP proxy (cuts tokens, any MCP client)
