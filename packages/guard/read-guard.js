@@ -25,7 +25,7 @@ export function decide(input, { stateDir = tmpdir() } = {}) {
   const seen = join(stateDir, `bonsai-read-${key}`);
   if (existsSync(seen) && readFileSync(seen, 'utf8') === hash) {
     writeFileSync(seen, ''); // next request passes
-    return deny(`bonsai: ${t.file_path} is unchanged since you read it in full earlier in this session. ` +
+    return deny(`bonsai: ${t.file_path} is unchanged since you read it in full earlier in this session (${text.length} chars). ` +
       `Use that copy. If it is no longer in your context, request the same Read again.`);
   }
 
@@ -41,7 +41,7 @@ export function decide(input, { stateDir = tmpdir() } = {}) {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
       permissionDecisionReason:
-        `bonsai: ${t.file_path} is large. Outline below. Read only what you need with offset/limit ` +
+        `bonsai: ${t.file_path} is large (${text.length} chars). Outline below. Read only what you need with offset/limit ` +
         `(e.g. offset=<start line>, limit=<end-start+1>). If you truly need the whole file, request the same full Read again.\n\n` +
         formatOutline(o),
     },

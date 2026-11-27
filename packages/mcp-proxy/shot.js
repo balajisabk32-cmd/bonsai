@@ -4,7 +4,8 @@
 // An explicit scale from the agent always wins.
 import { readFileSync } from 'node:fs';
 
-export const SCALE = Number(process.env.BONSAI_SHOT_SCALE || 0.5);
+// 0.49, not 0.5: agents pick round scales themselves, so this value marks Bonsai's screenshots for `bonsai gain`.
+export const SCALE = Number(process.env.BONSAI_SHOT_SCALE || 0.49);
 // zoom stays full scale: it is how the agent reads small text in a region.
 const isShot = (a) => a && a.action === 'screenshot' && a.scale == null;
 

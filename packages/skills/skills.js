@@ -66,6 +66,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const chars = unused.reduce((a, s) => a + s.descChars, 0);
   console.log(`installed: ${all.length}  used or kept: ${all.length - unused.length}  unused: ${unused.length}`);
   console.log(`unused descriptions: ~${Math.round(chars / 4)} tokens sent on every API call (upper bound; long lists get truncated)`);
+  // Memory files are sent on every call too. Flag big ones; rarely needed parts belong in docs read on demand.
+  for (const f of [join(HOME, 'CLAUDE.md'), join(process.cwd(), 'CLAUDE.md'), join(process.cwd(), 'AGENTS.md')]) {
+    if (!existsSync(f)) continue;
+    const tokens = Math.round(readFileSync(f, 'utf8').length / 4);
+    console.log(`${f}: ~${tokens} tokens on every call${tokens > 2000 ? '  <- big: move rarely needed sections to separate docs and link them' : ''}`);
+  }
   console.log(`used: ${[...used].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}(${v})`).join(', ')}`);
   if (args.includes('--park')) {
     mkdirSync(PARKED, { recursive: true });

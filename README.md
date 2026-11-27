@@ -104,6 +104,22 @@ node packages/skills/skills.js --restore                 # move them all back
 "Used" means called through the Skill tool or typed as a /command in any session under `~/.claude/projects`.
 Parking moves folders, never deletes them.
 
+## Repeated outputs
+
+`bonsai-run` (same command, same folder) and the MCP hook (same tool, same session) reply with a one-line reference
+when the output is identical to one returned in the last 30 minutes, instead of sending it again. Outputs under
+500 characters always pass through.
+
+## Gain (what Bonsai saved)
+
+```
+node packages/stats/gain.js
+```
+
+Counts every Bonsai marker in the transcripts: shortened outputs, repeats, outlines, blocked re-reads, and
+Bonsai-scaled screenshots (default scale 0.49, so they are told apart from scales the agent picks itself).
+`bonsai-skills` also prints how many tokens CLAUDE.md and AGENTS.md add to every call, and flags files over ~2k tokens.
+
 ## Stats (measures)
 
 ```
