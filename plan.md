@@ -21,7 +21,7 @@ This is a **hypothesis, not a finding.** Everything below exists to test it chea
 
 ### Non-goals
 - No MCP schema-trimming proxy (Claude Code already defers MCP tool schemas natively).
-- No multi-language support in v1 (TypeScript/JavaScript only).
+- Multi-language from the start for the read guard (regex outline, any language). Only the slicer stays TypeScript-only in v1.
 - No inter-procedural whole-program slicing in v1.
 - No Antigravity or other-platform port until Claude Code results are validated.
 - No custom edit tool (`patch_symbol`) unless Phase 0 proves native `Edit` fails with partial reads.
@@ -32,6 +32,9 @@ This is a **hypothesis, not a finding.** Everything below exists to test it chea
 
 | # | Component | Purpose | Ships independently? |
 |---|---|---|---|
+| 0 | Read guard (`packages/guard`) | Deny the first full read of a big file and return its outline; agent reads ranges | Yes (built) |
+| 0b | Output squeezer (`bonsai-run`) | Keep errors + summary of noisy commands, full log on disk; any agent via AGENTS.md | Yes (built) |
+| 0c | MCP proxy (`bonsai-mcp`) | Minify, squeeze and cap `tools/call` text; full result on disk; any MCP client | Yes (built) |
 | 1 | `bonsai stats` | Parse Claude Code session transcripts into real, API-equivalent cost breakdowns | Yes |
 | 2 | `bonsai slice` (MCP tool `slice_code`, `slice_from_failure`) | Return a syntactically valid, conservative dependence slice of a function | Only if gates pass |
 | 3 | `bonsai verify` | Dynamic oracles that test slice soundness against real test runs | Supports #2 |
@@ -120,6 +123,12 @@ Treat as **qualitative**; do not quote compliance rates from 15 trials.
 5. `updatedMCPToolOutput` payload limits.
 6. **TS compiler spike:** exactly which API surface is needed for def-use and control flow; is `FlowNode` reachable; what does the native (Go) compiler port change, if anything. This decides the slicer's real timeline.
 
+Results so far (Claude Code 2.1.330, 2026-11-28):
+- Q1: yes. `Read(offset, limit)` on a never-read file satisfies `Edit`.
+- Q4/Q5 (MCP side): yes. `PostToolUse` `updatedMCPToolOutput` replaces built-in MCP tool output (desktop browser), so
+  `packages/mcp-proxy/hook.js` covers tools no proxy can wrap. Claude Code also offloads very large MCP results to a
+  file natively; Bonsai's cap matters for the mid-size results below that limit.
+
 Output: a short findings doc. Decisions that change the design: drop the `Read` deny hook, drop `PreToolUse` rewriting, add `patch_symbol`, or switch to a custom CFG.
 
 ### Phase 1: `bonsai stats` + opportunity sizing (about 1 week)
@@ -191,8 +200,9 @@ Precondition: `Bash` + MCP output is ≥ **25%** of session cost in Phase 1 data
 
 > **Gate 3:** resolve rate non-inferior to vanilla on a task set, **and** the rate of `read_handle` calls immediately following a digest is reported. A high rate means the digests are hiding what the agent needed; improve digests before shipping.
 
-### Later
-State capsule and platform ports are out of scope; see `docs/later.md`.
+### Phase 4: State capsule (built, minimal)
+`packages/guard/capsule.js`: passive activity ledger + agent-kept `.bonsai/notes.md`, re-injected on `SessionStart`.
+Platform ports remain out of scope; see `docs/later.md`.
 
 ---
 

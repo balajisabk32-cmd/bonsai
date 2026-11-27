@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { outline } from './outline.js';
+import { decide, MAX_LINES } from './read-guard.js';
+
+test('outline finds defs and ranges across languages', () => {
+  const py = outline('class A:\n    def f(self):\n        pass\n    def g(self):\n        pass\ndef h():\n    pass');
+  assert.deepEqual(py.defs.map((d) => [d.line, d.end]), [[1, 5], [2, 3], [4, 5], [6, 7]]);
+  const go = outline('package x\nfunc A() {\n}\nfunc B() {\n}');
+  assert.deepEqual(go.defs.map((d) => d.line), [2, 4]);
+  const rs = outline('pub fn a() {}\nimpl X {\n    fn b(&self) {}\n}');
+  assert.deepEqual(rs.defs.map((d) => d.line), [1, 2, 3]);
+});
+
+test('denies first full read of a big file, allows retry and ranged reads', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bonsai-'));
+  const file = join(dir, 'big.py');
+  writeFileSync(file, Array.from({ length: 40 }, (_, i) => `def f${i}():\n` + '    x = 1\n'.repeat(9)).join(''));
+  const base = { tool_name: 'Read', session_id: 's1', tool_input: { file_path: file } };
+
+  const first = decide(base, { stateDir: dir });
+  assert.equal(first.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(first.hookSpecificOutput.permissionDecisionReason, /L1-10  def f0/);
+  assert.equal(decide(base, { stateDir: dir }), null, 'retry goes through');
+  assert.equal(decide({ ...base, session_id: 's2', tool_input: { file_path: file, offset: 1, limit: 50 } }, { stateDir: dir }), null);
+
+  const small = join(dir, 'small.py');
+  writeFileSync(small, 'def a():\n    pass\n'.repeat(Math.floor(MAX_LINES / 4)));
+  assert.equal(decide({ ...base, tool_input: { file_path: small } }, { stateDir: dir }), null);
+});
+
+test('second full read of an unchanged file is denied once; a changed file reads normally', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bonsai-'));
+  const file = join(dir, 'a.txt');
+  writeFileSync(file, 'hello\n');
+  const req = { tool_name: 'Read', session_id: 's', tool_input: { file_path: file } };
+  assert.equal(decide(req, { stateDir: dir }), null, 'first read');
+  assert.match(decide(req, { stateDir: dir }).hookSpecificOutput.permissionDecisionReason, /unchanged/);
+  assert.equal(decide(req, { stateDir: dir }), null, 'asked again: allowed');
+  writeFileSync(file, 'changed\n');
+  assert.equal(decide(req, { stateDir: dir }), null, 'changed file');
+});
+
+test('context nudge reads the last usage', async () => {
+  const { lastContextTokens } = await import('./context-nudge.js');
+  const line = (n) => JSON.stringify({ message: { usage: { input_tokens: 1, cache_read_input_tokens: n, cache_creation_input_tokens: 9 } } });
+  assert.equal(lastContextTokens([line(100), line(5000), '{"type":"user"}']), 5010);
+});
