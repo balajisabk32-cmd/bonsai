@@ -30,7 +30,8 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/context-nudge.js')) {
       writeFileSync(mark, String(step));
       process.stdout.write(JSON.stringify({ systemMessage:
         `bonsai: this conversation is ${Math.round(tokens / 1000)}k tokens and every message re-sends it. ` +
-        `If this is a new task, /clear first (or start a new session).` }));
+        `If this is a new task, /clear first (or start a new session). ` +
+        `Notes in .bonsai/notes.md and recent edits are handed back after /clear.` }));
     }
   } catch { /* never block the prompt */ }
   process.exit(0);

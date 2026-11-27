@@ -200,8 +200,9 @@ Precondition: `Bash` + MCP output is ≥ **25%** of session cost in Phase 1 data
 
 > **Gate 3:** resolve rate non-inferior to vanilla on a task set, **and** the rate of `read_handle` calls immediately following a digest is reported. A high rate means the digests are hiding what the agent needed; improve digests before shipping.
 
-### Later
-State capsule and platform ports are out of scope; see `docs/later.md`.
+### Phase 4: State capsule (built, minimal)
+`packages/guard/capsule.js`: passive activity ledger + agent-kept `.bonsai/notes.md`, re-injected on `SessionStart`.
+Platform ports remain out of scope; see `docs/later.md`.
 
 ---
 

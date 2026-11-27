@@ -8,6 +8,9 @@ Copy this section into any project's `AGENTS.md` (Codex, Cursor, Aider, Gemini C
   If the summary is not enough, read only the lines you need from that log; do not rerun the command.
 - Before reading a big file in full, get its outline first (search for definitions, or read a range) and read only the parts you need.
 - Do not re-read a file you already read unless it changed.
+- Keep `.bonsai/notes.md` current during long work: decisions made, approaches ruled out and why, open questions,
+  next step. A few short bullets, updated when something is settled. It is handed back after `/clear` or compaction,
+  so the session can be cleared often without losing progress.
 - Prefer `grep`/search with a narrow pattern over listing or dumping whole directories. Always cap search output
   (a result limit, `files_with_matches` first, then content for the few files that matter).
 - Browser work: read the page as text (page text, accessibility tree, a `find` for the element) before taking a

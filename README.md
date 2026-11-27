@@ -104,6 +104,18 @@ node packages/skills/skills.js --restore                 # move them all back
 "Used" means called through the Skill tool or typed as a /command in any session under `~/.claude/projects`.
 Parking moves folders, never deletes them.
 
+## State capsule (long sessions)
+
+Clear often without losing the thread. Two hooks and one agent rule:
+
+- `PostToolUse` on `Edit|Write|MultiEdit|NotebookEdit|Bash` → `capsule.js record`: keeps the last 30 edited files
+  and 10 commands in `<project>/.bonsai/activity.json`.
+- The agent keeps `<project>/.bonsai/notes.md` (decisions, ruled out, next step), per [AGENTS.md](AGENTS.md).
+- `SessionStart` → `capsule.js inject`: after `/clear`, compaction or resume, hands both back to the agent.
+
+`.bonsai/` ignores itself in git. Combined with the context nudge: when the conversation grows big, `/clear` and
+keep going.
+
 ## Repeated outputs
 
 `bonsai-run` (same command, same folder) and the MCP hook (same tool, same session) reply with a one-line reference
