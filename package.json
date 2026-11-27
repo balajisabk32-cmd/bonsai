@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": { "bonsai-stats": "packages/stats/stats.js", "bonsai-run": "packages/squeeze/run.js", "bonsai-mcp": "packages/mcp-proxy/proxy.js" },
+  "bin": { "bonsai-stats": "packages/stats/stats.js", "bonsai-run": "packages/squeeze/run.js", "bonsai-mcp": "packages/mcp-proxy/proxy.js", "bonsai-skills": "packages/skills/skills.js" },
   "scripts": {
     "stats": "node packages/stats/stats.js",
     "test": "node --test"

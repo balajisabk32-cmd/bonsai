@@ -75,6 +75,20 @@ explicit scale from the agent always wins. Verified live: 799x609 page captured 
 ```
 (goes in `hooks.PreToolUse`)
 
+## Skill parking (cuts fixed overhead)
+
+Every installed skill's name and description goes out on every API call. One measured session spent 68% of its
+cost on this fixed overhead.
+
+```
+node packages/skills/skills.js                          # report: installed vs ever used, tokens per call
+node packages/skills/skills.js --park --keep "a,b,hunt*" # move unused to ~/.claude/skills-parked
+node packages/skills/skills.js --restore                 # move them all back
+```
+
+"Used" means called through the Skill tool or typed as a /command in any session under `~/.claude/projects`.
+Parking moves folders, never deletes them.
+
 ## Stats (measures)
 
 ```
