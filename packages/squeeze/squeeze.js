@@ -13,7 +13,7 @@ export function squeeze(raw, { budget = 120 } = {}) {
   const dedup = [];
   for (const l of lines) {
     const last = dedup[dedup.length - 1];
-    if (last && last.text === l) last.n++; else dedup.push({ text: l, n: 1 });
+    if (last && last.text === l && l.trim()) last.n++; else dedup.push({ text: l, n: 1 });
   }
   lines = dedup.map((d) => (d.n > 1 ? `${d.text}  [x${d.n}]` : d.text));
   if (lines.length <= budget) return { text: lines.join('\n'), kept: lines.length, total: lines.length };

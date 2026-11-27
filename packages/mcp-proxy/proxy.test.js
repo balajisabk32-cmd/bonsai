@@ -4,7 +4,25 @@ import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_CHARS } from './proxy.js';
+import { MAX_CHARS, shrinkText } from './proxy.js';
+import { shrinkOutput } from './hook.js';
+
+test('JSON with a trailing note is minified losslessly; any cut saves the full text', () => {
+  const pretty = JSON.stringify(Array.from({ length: 400 }, (_, i) => ({ id: i })), null, 2) + '\n\n(captured at origin x)';
+  const out = shrinkText(pretty);
+  assert.equal(out, JSON.stringify(Array.from({ length: 400 }, (_, i) => ({ id: i }))) + '\n\n(captured at origin x)');
+  const log = Array.from({ length: 600 }, (_, i) => `step ${i}`).join('\n');
+  const cut = shrinkText(log);
+  const file = cut.match(/full result: (.+)\]$/)[1];
+  assert.equal(readFileSync(file, 'utf8'), log);
+});
+
+test('hook keeps the content shape and leaves images alone', () => {
+  const img = { type: 'image', data: 'x'.repeat(50000) };
+  const out = shrinkOutput([{ type: 'text', text: JSON.stringify({ a: [1, 2] }, null, 2) }, img], 'mcp__x');
+  assert.deepEqual(out, [{ type: 'text', text: '{"a":[1,2]}' }, img]);
+  assert.equal(shrinkOutput([{ type: 'text', text: 'short' }], 'mcp__x'), null);
+});
 
 // Fake MCP server: answers tools/call with a huge pretty JSON result, everything else with a tiny one.
 const FAKE = `

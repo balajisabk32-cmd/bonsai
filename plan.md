@@ -123,6 +123,12 @@ Treat as **qualitative**; do not quote compliance rates from 15 trials.
 5. `updatedMCPToolOutput` payload limits.
 6. **TS compiler spike:** exactly which API surface is needed for def-use and control flow; is `FlowNode` reachable; what does the native (Go) compiler port change, if anything. This decides the slicer's real timeline.
 
+Results so far (Claude Code 2.1.330, 2026-11-28):
+- Q1: yes. `Read(offset, limit)` on a never-read file satisfies `Edit`.
+- Q4/Q5 (MCP side): yes. `PostToolUse` `updatedMCPToolOutput` replaces built-in MCP tool output (desktop browser), so
+  `packages/mcp-proxy/hook.js` covers tools no proxy can wrap. Claude Code also offloads very large MCP results to a
+  file natively; Bonsai's cap matters for the mid-size results below that limit.
+
 Output: a short findings doc. Decisions that change the design: drop the `Read` deny hook, drop `PreToolUse` rewriting, add `patch_symbol`, or switch to a custom CFG.
 
 ### Phase 1: `bonsai stats` + opportunity sizing (about 1 week)

@@ -14,14 +14,22 @@ export const MAX_CHARS = Number(process.env.BONSAI_MCP_MAX_CHARS || 8000); // ~2
 const logDir = () => join(process.env.LOCALAPPDATA || join(homedir(), '.cache'), 'bonsai', 'logs');
 
 export function shrinkText(text, tag = 'mcp') {
-  let t = text;
-  try { t = JSON.stringify(JSON.parse(text)); } catch { /* not JSON: keep as is */ } // lossless: pretty-print whitespace
-  t = squeeze(t).text;
-  if (t.length <= MAX_CHARS) return t;
+  const t = squeeze(minifyJson(text)).text;
+  const lossy = t !== minifyJson(text);
+  if (!lossy && t.length <= MAX_CHARS) return t;
+  // Anything dropped must stay recoverable: save the original and say where.
   mkdirSync(logDir(), { recursive: true });
   const file = join(logDir(), `${Date.now()}-${tag.replace(/\W/g, '_')}.txt`);
   writeFileSync(file, text, { mode: 0o600 });
-  return `${t.slice(0, MAX_CHARS)}\n[bonsai: showed ${MAX_CHARS} of ${t.length} chars; full result: ${file}]`;
+  const shown = t.length > MAX_CHARS ? t.slice(0, MAX_CHARS) : t;
+  return `${shown}\n[bonsai: shortened from ${text.length} chars; full result: ${file}]`;
+}
+
+// Lossless: drop pretty-print whitespace from JSON, also when a tool appends a note after it ("{...}\n\n(note)").
+export function minifyJson(text) {
+  const end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
+  if (end < 0 || !/^\s*[[{]/.test(text)) return text;
+  try { return JSON.stringify(JSON.parse(text.slice(0, end + 1))) + text.slice(end + 1); } catch { return text; }
 }
 
 // shortcut: only text content is shrunk; structuredContent and images pass through. Extend if those prove large.

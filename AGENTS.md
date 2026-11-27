@@ -9,3 +9,7 @@ Copy this section into any project's `AGENTS.md` (Codex, Cursor, Aider, Gemini C
 - Before reading a big file in full, get its outline first (search for definitions, or read a range) and read only the parts you need.
 - Do not re-read a file you already read unless it changed.
 - Prefer `grep`/search with a narrow pattern over listing or dumping whole directories.
+- Browser work: read the page as text (page text, accessibility tree, a `find` for the element) before taking a
+  screenshot. Take a screenshot only to check how something looks, and then zoom or crop to the region that matters
+  at reduced scale. Batch several browser steps into one call, with at most one screenshot at the end.
+- Scripts run in the page must return only the values you need (a count, a few fields), never whole DOM trees or objects.

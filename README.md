@@ -53,6 +53,18 @@ result is saved (owner-only, outside the repo) and the path is in the reply.
 Cap: `BONSAI_MCP_MAX_CHARS` (default 8000). Measured on test payloads: 166k-char JSON → 8k (95%), small 2k-char
 pretty JSON → 1k (50%, lossless). Remote (HTTP) MCP servers and `structuredContent` are not handled yet.
 
+### Claude Code: built-in MCP tools too (desktop app browser, etc.)
+
+Built-in tools cannot be wrapped by a proxy, so Claude Code gets a `PostToolUse` hook with the same rules:
+
+```json
+{ "hooks": { "PostToolUse": [ { "matcher": "mcp__.*",
+  "hooks": [{ "type": "command", "command": "node /path/to/bonsai/packages/mcp-proxy/hook.js" }] } ] } }
+```
+
+Verified live on Claude Code 2.1.330 with the desktop app's browser: an 18k-char page-script result came back
+minified and capped at 8k, with the full result saved. Images (screenshots) are never touched.
+
 ## Stats (measures)
 
 ```
