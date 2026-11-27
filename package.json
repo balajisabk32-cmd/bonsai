@@ -1,0 +1,11 @@
+{
+  "name": "bonsai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "bonsai-stats": "packages/stats/stats.js" },
+  "scripts": {
+    "stats": "node packages/stats/stats.js",
+    "test": "node --test"
+  }
+}
