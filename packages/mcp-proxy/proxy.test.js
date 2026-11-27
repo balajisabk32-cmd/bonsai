@@ -6,6 +6,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_CHARS, shrinkText } from './proxy.js';
 import { shrinkOutput } from './hook.js';
+import { scaleShots, SCALE } from './shot.js';
+
+test('screenshots get a default scale; explicit scale and other actions are left alone', () => {
+  assert.deepEqual(scaleShots('mcp__B__computer', { action: 'screenshot' }), { action: 'screenshot', scale: SCALE });
+  assert.equal(scaleShots('mcp__B__computer', { action: 'screenshot', scale: 1 }), null);
+  assert.equal(scaleShots('mcp__B__computer', { action: 'left_click', coordinate: [1, 2] }), null);
+  const batch = scaleShots('mcp__B__browser_batch', { actions: [{ name: 'navigate', input: { url: 'x' } }, { name: 'computer', input: { action: 'screenshot' } }] });
+  assert.deepEqual(batch.actions[1].input, { action: 'screenshot', scale: SCALE });
+  assert.deepEqual(batch.actions[0], { name: 'navigate', input: { url: 'x' } });
+});
 
 test('JSON with a trailing note is minified losslessly; any cut saves the full text', () => {
   const pretty = JSON.stringify(Array.from({ length: 400 }, (_, i) => ({ id: i })), null, 2) + '\n\n(captured at origin x)';

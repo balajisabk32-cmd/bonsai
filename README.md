@@ -63,7 +63,17 @@ Built-in tools cannot be wrapped by a proxy, so Claude Code gets a `PostToolUse`
 ```
 
 Verified live on Claude Code 2.1.330 with the desktop app's browser: an 18k-char page-script result came back
-minified and capped at 8k, with the full result saved. Images (screenshots) are never touched.
+minified and capped at 8k, with the full result saved. Images in results are never altered.
+
+Screenshots: a `PreToolUse` hook gives every browser screenshot without an explicit `scale` a default of 0.5
+(about a quarter of the image tokens; `BONSAI_SHOT_SCALE`). Clicks stay in the full-size coordinate frame, and an
+explicit scale from the agent always wins. Verified live: 799x609 page captured at 400x305, text still readable.
+
+```json
+{ "matcher": "mcp__.*__(computer|browser_batch)",
+  "hooks": [{ "type": "command", "command": "node /path/to/bonsai/packages/mcp-proxy/shot.js" }] }
+```
+(goes in `hooks.PreToolUse`)
 
 ## Stats (measures)
 
