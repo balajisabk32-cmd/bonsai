@@ -31,3 +31,21 @@ test('denies first full read of a big file, allows retry and ranged reads', () =
   writeFileSync(small, 'def a():\n    pass\n'.repeat(Math.floor(MAX_LINES / 4)));
   assert.equal(decide({ ...base, tool_input: { file_path: small } }, { stateDir: dir }), null);
 });
+
+test('second full read of an unchanged file is denied once; a changed file reads normally', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bonsai-'));
+  const file = join(dir, 'a.txt');
+  writeFileSync(file, 'hello\n');
+  const req = { tool_name: 'Read', session_id: 's', tool_input: { file_path: file } };
+  assert.equal(decide(req, { stateDir: dir }), null, 'first read');
+  assert.match(decide(req, { stateDir: dir }).hookSpecificOutput.permissionDecisionReason, /unchanged/);
+  assert.equal(decide(req, { stateDir: dir }), null, 'asked again: allowed');
+  writeFileSync(file, 'changed\n');
+  assert.equal(decide(req, { stateDir: dir }), null, 'changed file');
+});
+
+test('context nudge reads the last usage', async () => {
+  const { lastContextTokens } = await import('./context-nudge.js');
+  const line = (n) => JSON.stringify({ message: { usage: { input_tokens: 1, cache_read_input_tokens: n, cache_creation_input_tokens: 9 } } });
+  assert.equal(lastContextTokens([line(100), line(5000), '{"type":"user"}']), 5010);
+});

@@ -8,7 +8,8 @@ Copy this section into any project's `AGENTS.md` (Codex, Cursor, Aider, Gemini C
   If the summary is not enough, read only the lines you need from that log; do not rerun the command.
 - Before reading a big file in full, get its outline first (search for definitions, or read a range) and read only the parts you need.
 - Do not re-read a file you already read unless it changed.
-- Prefer `grep`/search with a narrow pattern over listing or dumping whole directories.
+- Prefer `grep`/search with a narrow pattern over listing or dumping whole directories. Always cap search output
+  (a result limit, `files_with_matches` first, then content for the few files that matter).
 - Browser work: read the page as text (page text, accessibility tree, a `find` for the element) before taking a
   screenshot. Take a screenshot only to check how something looks, and then zoom or crop to the region that matters
   at reduced scale. Batch several browser steps into one call, with at most one screenshot at the end.

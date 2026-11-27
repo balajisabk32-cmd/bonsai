@@ -24,6 +24,21 @@ Install by adding this to `.claude/settings.json` (project) or `~/.claude/settin
 
 Threshold: `BONSAI_READ_MAX_LINES` (default 300).
 
+The same hook also blocks a second full read of a file that has not changed since the agent read it in full in this
+session (it is already in context). Asking again goes through, e.g. after compaction.
+
+## Context nudge
+
+Every message re-sends the whole conversation. A `UserPromptSubmit` hook shows a one-line note when the context
+passes 120k tokens (then every +50k): if this is a new task, `/clear` first. It never blocks the prompt.
+
+```json
+{ "hooks": { "UserPromptSubmit": [ { "hooks": [{ "type": "command",
+  "command": "node /path/to/bonsai/packages/guard/context-nudge.js" }] } ] } }
+```
+
+Threshold: `BONSAI_CONTEXT_WARN`.
+
 ## Output squeezer (cuts tokens, any agent)
 
 ```

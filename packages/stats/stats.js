@@ -25,7 +25,8 @@ const estTokens = (content) => Math.ceil((typeof content === 'string' ? content 
 
 export function analyzeLines(lines, { subagent = false } = {}) {
   const out = { cost: 0, byCategory: {}, unpricedModels: new Set(), unknownTypes: new Set(), versions: new Set(),
-    calls: 0, prompts: 0, first: null, last: null };
+    calls: 0, prompts: 0, first: null, last: null, gaps5to60: 0, gaps: 0 };
+  let lastCall = null; // a 5-min cache expires on gaps over 5 min; a 1-h cache survives gaps up to 60 min
   const add = (k, v) => { out.byCategory[k] = (out.byCategory[k] || 0) + v; };
   const toolCat = new Map();   // tool_use id -> category
   let live = [];               // tool-result blobs still in context: { cat, tokens, written }
@@ -56,6 +57,11 @@ export function analyzeLines(lines, { subagent = false } = {}) {
     const p = PRICING[r.message.model];
     if (!p) { out.unpricedModels.add(r.message.model); continue; }
     out.calls++;
+    if (r.timestamp) {
+      const t = Date.parse(r.timestamp);
+      if (lastCall != null) { out.gaps++; const m = (t - lastCall) / 6e4; if (m > 5 && m <= 60) out.gaps5to60++; }
+      lastCall = t;
+    }
 
     const w1h = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
     const w5m = (u.cache_creation_input_tokens ?? 0) - w1h;
@@ -89,13 +95,14 @@ function* jsonlFiles(dir) {
 }
 
 export function run(root) {
-  const total = { cost: 0, byCategory: {}, sessions: 0, calls: 0, prompts: 0, wallMs: 0,
+  const total = { cost: 0, byCategory: {}, sessions: 0, calls: 0, prompts: 0, wallMs: 0, gaps: 0, gaps5to60: 0,
     unpriced: new Set(), unknown: new Set(), versions: new Set() };
   for (const f of jsonlFiles(root)) {
     const subagent = /[\\/]subagents[\\/]/.test(f);
     const s = analyzeLines(readFileSync(f, 'utf8').split('\n'), { subagent });
     if (!subagent && s.calls) total.sessions++;
     total.cost += s.cost; total.calls += s.calls; total.prompts += s.prompts;
+    total.gaps += s.gaps; total.gaps5to60 += s.gaps5to60;
     if (!subagent && s.first) total.wallMs += Date.parse(s.last) - Date.parse(s.first);
     for (const [k, v] of Object.entries(s.byCategory)) total.byCategory[k] = (total.byCategory[k] || 0) + v;
     s.unpricedModels.forEach((m) => total.unpriced.add(m));
@@ -116,6 +123,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log(`Sessions: ${t.sessions}  API calls: ${t.calls}  Prompts: ${t.prompts}  Wall-clock: ${(t.wallMs / 3.6e6).toFixed(1)} h`);
     console.log(`API-equivalent cost: $${t.cost.toFixed(2)}\n`);
     for (const [k, v] of rows) console.log(`${k.padEnd(26)} $${v.toFixed(2).padStart(9)}  ${(100 * v / t.cost).toFixed(1).padStart(5)}%`);
+    // 1h writes cost 2x input vs 1.25x for 5m, but a 5m cache re-writes the whole context after every pause over 5 min.
+    const pct = t.gaps ? (100 * t.gaps5to60) / t.gaps : 0;
+    console.log(`\nCache TTL: ${pct.toFixed(1)}% of gaps between calls are 5-60 min. ` +
+      (pct > 2 ? 'Keep the 1-hour cache (pauses would expire a 5-minute one).' : 'Few pauses: promptCacheTtl "5m" is likely cheaper.'));
     console.log(`\nClaude Code versions: ${[...t.versions].join(', ') || 'unknown'}`);
   }
   if (t.unpriced.size) console.error(`warning: no price for models: ${[...t.unpriced].join(', ')} (excluded from cost)`);
