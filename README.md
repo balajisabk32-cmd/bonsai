@@ -39,6 +39,20 @@ Works with any agent that runs shell commands: copy [AGENTS.md](AGENTS.md) into 
 
 Measured on a real Next.js frontend: `npm ls --all` 76k → 3.8k characters (95% less).
 
+## MCP proxy (cuts tokens, any MCP client)
+
+Wrap any stdio MCP server. Everything passes through untouched except `tools/call` results: their text is
+minified if it is JSON (lossless), squeezed if it is a log, and capped at about 2,000 tokens. When it caps, the full
+result is saved (owner-only, outside the repo) and the path is in the reply.
+
+```json
+{ "mcpServers": { "github": { "command": "node",
+  "args": ["/path/to/bonsai/packages/mcp-proxy/proxy.js", "--", "npx", "-y", "@modelcontextprotocol/server-github"] } } }
+```
+
+Cap: `BONSAI_MCP_MAX_CHARS` (default 8000). Measured on test payloads: 166k-char JSON → 8k (95%), small 2k-char
+pretty JSON → 1k (50%, lossless). Remote (HTTP) MCP servers and `structuredContent` are not handled yet.
+
 ## Stats (measures)
 
 ```
