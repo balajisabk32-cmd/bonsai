@@ -1,174 +1,207 @@
-# Bonsai
+<p align="center">
+  <img src="docs/logo.webp" alt="Bonsai logo: a pruned bonsai tree with shears" width="160">
+</p>
 
-Cut what Claude Code reads, and measure the real bill. Works for any language.
+<h1 align="center">Bonsai</h1>
 
-## Install
+<p align="center">
+  <strong>Prune what your coding agent reads. Keep what matters. Measure the real bill.</strong>
+</p>
 
+<p align="center">
+  <img alt="dependencies: 0" src="https://img.shields.io/badge/dependencies-0-2f6b3f">
+  <img alt="node >= 18" src="https://img.shields.io/badge/node-%3E%3D18-2f6b3f">
+  <img alt="agents: Claude Code + any shell or MCP agent" src="https://img.shields.io/badge/agents-Claude%20Code%20%2B%20any-8a9a5b">
+  <img alt="status: v0.1" src="https://img.shields.io/badge/status-v0.1-c07f57">
+</p>
+
+---
+
+Coding agents spend most of their budget re-reading things: whole files, noisy test logs, large tool results and
+the growing conversation itself. Bonsai trims that input before it reaches the model, never loses the original
+(anything cut is saved to disk and linked), and measures the effect in API-equivalent dollars, cache included.
+
+It is a set of small, dependency-free Node scripts: Claude Code hooks, a command wrapper and an MCP proxy that any
+agent can use, and reporting tools that show where the money goes.
+
+## Results
+
+**A/B benchmark** — the same read-only review task on a real 345-file Next.js app, Claude Code 2.1.330,
+`claude-opus-5-5`, two runs per side ([method and raw numbers](bench/RESULTS.md)):
+
+| | Without Bonsai | With Bonsai | Change |
+|---|---|---|---|
+| Cost per task (API-equivalent) | $0.659 | $0.469 | **−29%** |
+| Turns | 17.5 | 12.5 | −29% |
+| Output tokens | 3,519 | 2,745 | −22% |
+| Answer quality | found the bug | found the same bug | unchanged |
+
+> Two runs per side is a small sample: treat −29% as an early signal, not a settled figure.
+
+**Per-tool measurements** on real output:
+
+| Input | Before | After | Cut |
+|---|---|---|---|
+| 1,999-line TSX file (read guard outline) | 84k chars | 2k chars | 97% |
+| `npm ls --all` (command squeezer) | 76k chars | 3.8k chars | 95% |
+| `git log --stat -n 40` | 49k chars | 20k chars | 58% |
+| Browser page-script result (MCP hook) | 18k chars | 8k chars | 56%, full copy saved |
+| Browser screenshot | 799×609 | 392×298 | ~75% fewer image tokens |
+| Identical repeated output | full output | one line | ~99% |
+
+## Quick start
+
+```bash
+git clone https://github.com/balajisabk32-cmd/bonsai
+cd bonsai
+node packages/install/install.js install --rules ~/.claude   # hooks + rules for every project
 ```
-git clone https://github.com/balajisabk32-cmd/bonsai && cd bonsai
-node packages/install/install.js install --rules /path/to/your/project
+
+- Adds the hooks to `~/.claude/settings.json`. Your own hooks are kept, and the previous file is saved as
+  `settings.json.bonsai-backup`.
+- `--rules <dir>` writes the agent rules ([AGENTS.md](AGENTS.md)) into `<dir>/CLAUDE.md`. Use `~/.claude` for all
+  projects, or a project folder for one.
+- Safe to re-run. Takes effect in **new** sessions.
+- Undo: `node packages/install/install.js uninstall`.
+
+**Other agents** (Codex, Cursor, Aider, Gemini CLI, …): copy [AGENTS.md](AGENTS.md) into the project's `AGENTS.md`
+and use the command squeezer and MCP proxy below. The hooks are Claude Code only.
+
+## How it works
+
+| Component | What it prunes | How | Works with |
+|---|---|---|---|
+| **Read guard** | Full reads of big files | Denies the first full read of a file over 300 lines and returns its outline (every class, function and heading with line ranges); also blocks re-reading an unchanged file | Claude Code |
+| **Command squeezer** | Test, build, lint, install and git output | Keeps errors with their stack lines, failures, warnings and the summary; drops passing lines, progress bars and repeats; keeps the exit code | Any agent |
+| **Auto-wrap** | Same, without relying on the agent | Reroutes noisy shell commands through the squeezer, in the same shell with pipes, quotes and exit code intact | Claude Code |
+| **MCP proxy** | Tool results from local MCP servers | Minifies JSON losslessly, squeezes logs, caps at ~2k tokens | Any MCP client |
+| **MCP hook** | Results from built-in tools (e.g. the desktop app's browser) | Same rules as the proxy, applied after the tool runs | Claude Code |
+| **Screenshot scaling** | Browser screenshots | Captures at about half size; clicks keep full-size coordinates; zoom stays sharp | Claude Code |
+| **Repeat references** | Identical output returned twice | Replies with a one-line reference to the earlier copy | Any agent / Claude Code |
+| **Repo map** | Exploration turns | Hands the agent the folder layout and the biggest files' main definitions at session start | Claude Code |
+| **State capsule** | Lost progress after `/clear` | Records edited files and commands; the agent keeps short notes; both come back after `/clear` or compaction | Claude Code |
+| **Context nudge** | Long conversations | Suggests `/clear` once the context passes 120k tokens | Claude Code |
+| **Skill parking** | Fixed per-call overhead | Moves never-used skills out of the load path (reversible) | Claude Code |
+| **Agent rules** | Turns and output | Batch requests, edit surgically, outline before reading, short replies | Any agent |
+
+**Nothing is lost.** Whenever Bonsai shortens something, the full original is written to an owner-only file outside
+the repository and its path is included, so the agent can read exact lines instead of re-running anything.
+
+**Nothing is forced.** A denied read or a capped result can always be requested again. Hooks never approve a tool
+call; Claude Code's own permission checks still apply.
+
+## Measuring
+
+```bash
+node packages/stats/stats.js        # where the money goes, per category, with cache writes and carry-forward
+node packages/stats/gain.js         # what Bonsai saved, counted from its own markers in your transcripts
+node packages/skills/skills.js      # unused skills and per-call overhead of CLAUDE.md / AGENTS.md
 ```
 
-Adds every Claude Code hook below to `~/.claude/settings.json` (all projects; your own hooks are kept, a backup is
-written to `settings.json.bonsai-backup`) and appends the agent rules to that project's `CLAUDE.md`. Re-running is
-safe. Undo with `node packages/install/install.js uninstall`. Takes effect in new sessions.
-Other agents: copy [AGENTS.md](AGENTS.md) into the project's `AGENTS.md`.
+`stats` prices every API call from the session transcripts (input, 5-minute and 1-hour cache writes, cache reads,
+output) and attributes each tool result's cost over every later turn it stays in context. It also reports whether
+your pauses make the 1-hour or 5-minute cache cheaper.
 
-## Read guard (cuts tokens)
+## Using the pieces directly
 
-When the agent asks for a **full read of a big file** (over 300 lines), the hook denies it once and hands back the
-file's outline (every class, function and heading with its line range). The agent then reads only the ranges it needs.
-If it asks for the same full read again, the read goes through, so the agent never gets stuck.
+<details>
+<summary><strong>Command squeezer</strong></summary>
 
-Works on JS/TS, Python, Go, Rust, Java, C#, Kotlin, PHP, Ruby and Markdown. Small, binary or unstructured files are untouched.
+```bash
+node packages/squeeze/run.js -- npm test
+```
 
-Install by adding this to `.claude/settings.json` (project) or `~/.claude/settings.json` (all projects):
+Prints the squeezed output, then `[exit N]`, and exits with the command's own code. If anything was cut, the last
+line names the saved full log.
+</details>
+
+<details>
+<summary><strong>MCP proxy</strong> (wrap any stdio server)</summary>
 
 ```json
 {
-  "hooks": {
-    "PreToolUse": [
-      { "matcher": "Read", "hooks": [{ "type": "command", "command": "node /path/to/bonsai/packages/guard/read-guard.js" }] }
-    ]
+  "mcpServers": {
+    "github": {
+      "command": "node",
+      "args": ["/path/to/bonsai/packages/mcp-proxy/proxy.js", "--", "npx", "-y", "@modelcontextprotocol/server-github"]
+    }
   }
 }
 ```
 
-Threshold: `BONSAI_READ_MAX_LINES` (default 300).
+Only `tools/call` results are changed; everything else passes through untouched.
+</details>
 
-The same hook also blocks a second full read of a file that has not changed since the agent read it in full in this
-session (it is already in context). Asking again goes through, e.g. after compaction.
+<details>
+<summary><strong>Skill parking</strong></summary>
 
-## Context nudge
-
-Every message re-sends the whole conversation. A `UserPromptSubmit` hook shows a one-line note when the context
-passes 120k tokens (then every +50k): if this is a new task, `/clear` first. It never blocks the prompt.
-
-```json
-{ "hooks": { "UserPromptSubmit": [ { "hooks": [{ "type": "command",
-  "command": "node /path/to/bonsai/packages/guard/context-nudge.js" }] } ] } }
+```bash
+node packages/skills/skills.js --park --keep "my-skill,hunt*"   # move never-used skills to ~/.claude/skills-parked
+node packages/skills/skills.js --restore                        # move them all back
 ```
 
-Threshold: `BONSAI_CONTEXT_WARN`.
+"Used" means loaded through the Skill tool or typed as a /command in any session. Folders are moved, never deleted.
+</details>
 
-## Output squeezer (cuts tokens, any agent)
+<details>
+<summary><strong>Per-project effort</strong></summary>
+
+```bash
+node packages/install/install.js effort low /path/to/project   # low | medium | high | xhigh
+```
+</details>
+
+## Configuration
+
+| Variable | Default | Controls |
+|---|---|---|
+| `BONSAI_READ_MAX_LINES` | `300` | File size at which the read guard returns an outline |
+| `BONSAI_RUN_BUDGET` | `120` | Lines kept by the command squeezer |
+| `BONSAI_MCP_MAX_CHARS` | `8000` | Cap on MCP tool results (~2k tokens) |
+| `BONSAI_SHOT_SCALE` | `0.49` | Default screenshot scale |
+| `BONSAI_CONTEXT_WARN` | `120000` | Context size that triggers the `/clear` nudge |
+| `BONSAI_MAP_CHARS` | `2400` | Size cap of the repo map |
+
+## Compared with other tools
+
+| Area | Typical tool | Bonsai |
+|---|---|---|
+| Shell output | rtk | Squeezer + automatic wrapping, saved logs, repeat references |
+| File reads | Repomix `--compress`, aider repo map | Read guard outline, repo map, re-read blocking |
+| MCP responses | mcp-rtk, trimcp, Headroom | Proxy for any client, plus a hook for built-in tools no proxy can reach |
+| Reply verbosity | Caveman | Agent rules |
+| Startup overhead | token-optimizer | Skill parking, memory-file size check |
+| Usage reports | ccusage | `stats` with cache-aware pricing, `gain` for measured savings |
+
+Those tools go deeper on their own slice and are more mature. Bonsai's aim is coverage of every slice in one
+dependency-free package, and numbers you can check on your own transcripts.
+
+## Limits
+
+- The outline uses pattern matching, not a full parser, so unusual code styles can be missed.
+- The read guard, MCP hook, screenshot scaling, repo map, capsule and nudge rely on Claude Code hooks; other agents
+  get the command squeezer, the MCP proxy and the rules.
+- Remote (HTTP) MCP servers and `structuredContent` are not compressed yet.
+- Benchmark sample sizes are small; see [bench/RESULTS.md](bench/RESULTS.md).
+
+## Project layout
 
 ```
-node packages/squeeze/run.js -- npm test
+packages/
+  guard/      read guard, outline, repo map, state capsule, context nudge
+  squeeze/    command squeezer, auto-wrap, repeat references
+  mcp-proxy/  MCP proxy, MCP hook, screenshot scaling
+  stats/      cost report, savings report
+  skills/     skill parking and overhead report
+  install/    installer
+bench/        A/B benchmark scripts and results
+plan.md       research plan, gates and roadmap
 ```
 
-Runs the command, keeps errors (with their stack lines), failures, warnings and the summary, drops passing lines,
-progress bars and repeats, and keeps the exit code. When it cuts anything, it saves the full log
-(owner-only, outside the repo) and prints the path, so the agent can read exact lines instead of rerunning.
-Budget: `BONSAI_RUN_BUDGET` (default 120 lines).
+## Development
 
-Works with any agent that runs shell commands: copy [AGENTS.md](AGENTS.md) into your project's `AGENTS.md` or `CLAUDE.md`.
-
-Claude Code wraps noisy commands automatically (installed by `bonsai install`): a `PreToolUse` hook on `Bash`
-reroutes tests, builds, linters, installs, dependency trees and long `git log`/`diff` through `bonsai-run`. The
-command travels base64-encoded and runs in the same shell, so pipes, quotes and `&&` keep their meaning, the exit
-code is unchanged, and errors stay in the order they were printed. Dev servers and watchers are never wrapped. The
-hook returns no permission decision, so Claude Code's own permission check still applies, to the wrapped command;
-allow-rules written for the plain command (e.g. `Bash(npm test:*)`) no longer match it, which means more prompts,
-never fewer.
-
-Measured on a real Next.js frontend: `npm ls --all` 76k → 3.8k characters (95% less).
-
-## MCP proxy (cuts tokens, any MCP client)
-
-Wrap any stdio MCP server. Everything passes through untouched except `tools/call` results: their text is
-minified if it is JSON (lossless), squeezed if it is a log, and capped at about 2,000 tokens. When it caps, the full
-result is saved (owner-only, outside the repo) and the path is in the reply.
-
-```json
-{ "mcpServers": { "github": { "command": "node",
-  "args": ["/path/to/bonsai/packages/mcp-proxy/proxy.js", "--", "npx", "-y", "@modelcontextprotocol/server-github"] } } }
+```bash
+npm test    # node --test, no dependencies
 ```
 
-Cap: `BONSAI_MCP_MAX_CHARS` (default 8000). Measured on test payloads: 166k-char JSON → 8k (95%), small 2k-char
-pretty JSON → 1k (50%, lossless). Remote (HTTP) MCP servers and `structuredContent` are not handled yet.
-
-### Claude Code: built-in MCP tools too (desktop app browser, etc.)
-
-Built-in tools cannot be wrapped by a proxy, so Claude Code gets a `PostToolUse` hook with the same rules:
-
-```json
-{ "hooks": { "PostToolUse": [ { "matcher": "mcp__.*",
-  "hooks": [{ "type": "command", "command": "node /path/to/bonsai/packages/mcp-proxy/hook.js" }] } ] } }
-```
-
-Verified live on Claude Code 2.1.330 with the desktop app's browser: an 18k-char page-script result came back
-minified and capped at 8k, with the full result saved. Images in results are never altered.
-
-Screenshots: a `PreToolUse` hook gives every browser screenshot without an explicit `scale` a default of 0.5
-(about a quarter of the image tokens; `BONSAI_SHOT_SCALE`). Clicks stay in the full-size coordinate frame, and an
-explicit scale from the agent always wins. Verified live: 799x609 page captured at 400x305, text still readable.
-
-```json
-{ "matcher": "mcp__.*__(computer|browser_batch)",
-  "hooks": [{ "type": "command", "command": "node /path/to/bonsai/packages/mcp-proxy/shot.js" }] }
-```
-(goes in `hooks.PreToolUse`)
-
-## Skill parking (cuts fixed overhead)
-
-Every installed skill's name and description goes out on every API call. One measured session spent 68% of its
-cost on this fixed overhead.
-
-```
-node packages/skills/skills.js                          # report: installed vs ever used, tokens per call
-node packages/skills/skills.js --park --keep "a,b,hunt*" # move unused to ~/.claude/skills-parked
-node packages/skills/skills.js --restore                 # move them all back
-```
-
-"Used" means called through the Skill tool or typed as a /command in any session under `~/.claude/projects`.
-Parking moves folders, never deletes them.
-
-## State capsule (long sessions)
-
-Clear often without losing the thread. Two hooks and one agent rule:
-
-- `PostToolUse` on `Edit|Write|MultiEdit|NotebookEdit|Bash` → `capsule.js record`: keeps the last 30 edited files
-  and 10 commands in `<project>/.bonsai/activity.json`.
-- The agent keeps `<project>/.bonsai/notes.md` (decisions, ruled out, next step), per [AGENTS.md](AGENTS.md).
-- `SessionStart` → `capsule.js inject`: after `/clear`, compaction or resume, hands both back to the agent.
-
-`.bonsai/` ignores itself in git. Combined with the context nudge: when the conversation grows big, `/clear` and
-keep going.
-
-## Repeated outputs
-
-`bonsai-run` (same command, same folder) and the MCP hook (same tool, same session) reply with a one-line reference
-when the output is identical to one returned in the last 30 minutes, instead of sending it again. Outputs under
-500 characters always pass through.
-
-## Gain (what Bonsai saved)
-
-```
-node packages/stats/gain.js
-```
-
-Counts every Bonsai marker in the transcripts: shortened outputs, repeats, outlines, blocked re-reads, and
-Bonsai-scaled screenshots (default scale 0.49, so they are told apart from scales the agent picks itself).
-`bonsai-skills` also prints how many tokens CLAUDE.md and AGENTS.md add to every call, and flags files over ~2k tokens.
-
-## Stats (measures)
-
-```
-npm run stats              # all sessions in ~/.claude/projects
-npm run stats -- <dir> --json
-```
-
-API-equivalent USD per category (reads, shell, MCP, subagents, output, overhead), counting cache writes and the
-cost of every later turn a tool result stays in context. Run it before and after installing the guard to see the saving.
-
-## Prior art
-
-Same idea, different trade-offs: aider's repo map and Repomix `--compress` (outlines instead of full files),
-Serena (LSP symbol tools over MCP), RTK (shell output rewriting). Bonsai stays a single hook with no dependencies.
-
-## Test
-
-```
-npm test
-```
+See [plan.md](plan.md) for the roadmap and the evidence gates each phase has to pass.
