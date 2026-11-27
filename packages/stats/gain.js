@@ -27,8 +27,16 @@ export function gainFromLines(lines) {
     for (const b of Array.isArray(r.message?.content) ? r.message.content : []) {
       if (b.type !== 'tool_result') continue;
       const text = textOf(b.content);
-      const rule = RULES.find(([, re]) => re.test(text));
-      if (rule) add(rule[0], (Number(text.match(rule[1])[1]) - text.length) / 4);
+      // One result can hold several markers (e.g. two commands in one shell call); count each once.
+      // The text the agent actually received is shared, so subtract it once.
+      let received = text.length, rest = text;
+      for (const [kind, re] of RULES) {
+        for (const m of rest.matchAll(new RegExp(re.source, 'g'))) {
+          add(kind, (Number(m[1]) - received) / 4);
+          received = 0;
+        }
+        rest = rest.replace(new RegExp(re.source, 'g'), ''); // "repeat" also contains "shortened from"
+      }
       const s = text.match(SHOT);
       if (s) add('screenshot', (s[3] * s[4] - s[1] * s[2]) / 750); // image tokens ~ width*height/750
     }

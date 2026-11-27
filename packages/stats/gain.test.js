@@ -24,6 +24,15 @@ test('gain counts each marker kind', () => {
   assert.equal(g.outline.events, 1);
 });
 
+test('two markers in one result are both counted', () => {
+  const text = '[bonsai: shortened from 8000 chars; full log: a]\n[exit 0]\n' +
+    '[bonsai: identical to the output returned 1 min ago (shortened from 8000 chars); full copy: a]';
+  const g = gainFromLines([result(text)]);
+  assert.equal(g.shorten.events, 1);
+  assert.equal(g.repeat.events, 1);
+  assert.equal(Math.round(g.shorten.tokens + g.repeat.tokens), Math.round((16000 - text.length) / 4));
+});
+
 test('repeat reference: same output in the same scope within the window', () => {
   const dir = mkdtempSync(join(tmpdir(), 'bonsai-seen-'));
   const out = 'y'.repeat(600);

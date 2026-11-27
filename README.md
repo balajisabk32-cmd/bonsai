@@ -2,6 +2,18 @@
 
 Cut what Claude Code reads, and measure the real bill. Works for any language.
 
+## Install
+
+```
+git clone https://github.com/balajisabk32-cmd/bonsai && cd bonsai
+node packages/install/install.js install --rules /path/to/your/project
+```
+
+Adds every Claude Code hook below to `~/.claude/settings.json` (all projects; your own hooks are kept, a backup is
+written to `settings.json.bonsai-backup`) and appends the agent rules to that project's `CLAUDE.md`. Re-running is
+safe. Undo with `node packages/install/install.js uninstall`. Takes effect in new sessions.
+Other agents: copy [AGENTS.md](AGENTS.md) into the project's `AGENTS.md`.
+
 ## Read guard (cuts tokens)
 
 When the agent asks for a **full read of a big file** (over 300 lines), the hook denies it once and hands back the
