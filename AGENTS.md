@@ -12,4 +12,6 @@ Copy this section into any project's `AGENTS.md` (Codex, Cursor, Aider, Gemini C
 - Browser work: read the page as text (page text, accessibility tree, a `find` for the element) before taking a
   screenshot. Take a screenshot only to check how something looks, and then zoom or crop to the region that matters
   at reduced scale. Batch several browser steps into one call, with at most one screenshot at the end.
+- Screenshots come back at half size. If text is too small to read, zoom into that region (full detail, few
+  tokens) instead of retaking the whole page at full scale.
 - Scripts run in the page must return only the values you need (a count, a few fields), never whole DOM trees or objects.

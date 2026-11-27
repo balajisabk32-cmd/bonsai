@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 
 export const SCALE = Number(process.env.BONSAI_SHOT_SCALE || 0.5);
-const isShot = (a) => a && (a.action === 'screenshot' || a.action === 'zoom') && a.scale == null;
+// zoom stays full scale: it is how the agent reads small text in a region.
+const isShot = (a) => a && a.action === 'screenshot' && a.scale == null;
 
 // Returns the new tool input, or null when nothing changes.
 export function scaleShots(tool, input) {
