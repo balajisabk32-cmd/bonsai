@@ -10,7 +10,7 @@
 
 <p align="center">
   <img alt="dependencies: 0" src="https://img.shields.io/badge/dependencies-0-2f6b3f">
-  <img alt="node >= 18" src="https://img.shields.io/badge/node-%3E%3D18-2f6b3f">
+  <img alt="node 18 or newer" src="https://img.shields.io/badge/node-18%2B-2f6b3f">
   <img alt="agents: Claude Code + any shell or MCP agent" src="https://img.shields.io/badge/agents-Claude%20Code%20%2B%20any-8a9a5b">
   <img alt="status: v0.1" src="https://img.shields.io/badge/status-v0.1-c07f57">
 </p>
