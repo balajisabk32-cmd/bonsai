@@ -10,6 +10,23 @@ import { outline, formatOutline } from './outline.js';
 export const MAX_LINES = Number(process.env.BONSAI_READ_MAX_LINES || 300);
 const MAX_BYTES = 5e6; // never slurp huge or binary-ish files in a hook
 
+// Files that are large but carry little a model can use: lockfiles, minified bundles, source maps, base64 blobs.
+// Returns a one-line description of the file, or null.
+export function lowSignal(path, text) {
+  if (text.length < 20000) return null;
+  const lines = text.split('\n').length;
+  const kind = /(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|poetry\.lock|composer\.lock)$/i.test(path) ? 'lockfile'
+    : /\.min\.(js|css)$/i.test(path) ? 'minified bundle'
+    : /\.map$/i.test(path) ? 'source map'
+    : text.length / lines > 1000 ? 'very long lines (minified or generated)'
+    : (text.match(/[A-Za-z0-9+/]{200,}={0,2}/g) || []).join('').length > text.length / 2 ? 'mostly base64 data'
+    : null;
+  if (!kind) return null;
+  let keys = '';
+  try { const j = JSON.parse(text); if (j && typeof j === 'object' && !Array.isArray(j)) keys = `; top-level keys: ${Object.keys(j).slice(0, 15).join(', ')}`; } catch { /* not JSON */ }
+  return `${kind}, ${lines} lines${keys}`;
+}
+
 export function decide(input, { stateDir = tmpdir() } = {}) {
   const t = input.tool_input || {};
   if (input.tool_name !== 'Read' || !t.file_path || t.offset != null || t.limit != null) return null;
@@ -31,10 +48,15 @@ export function decide(input, { stateDir = tmpdir() } = {}) {
 
   const o = outline(text);
   const big = o.total > MAX_LINES && o.defs.length >= 2; // small or unstructured: outline would not help
+  const stub = lowSignal(t.file_path, text);
   // One-shot per session+file: the second full-read request goes through.
   const mark = join(stateDir, `bonsai-guard-${key}`);
-  if (!big || existsSync(mark)) { writeFileSync(seen, hash); return null; }
+  if ((!big && !stub) || existsSync(mark)) { writeFileSync(seen, hash); return null; }
   writeFileSync(mark, '');
+  if (stub) {
+    return deny(`bonsai: ${t.file_path} is low-signal (${text.length} chars): ${stub}. ` +
+      `Search it for what you need (grep) or read a range. If you truly need all of it, request the same Read again.`);
+  }
 
   return {
     hookSpecificOutput: {

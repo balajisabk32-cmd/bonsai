@@ -14,8 +14,10 @@ export const MAX_CHARS = Number(process.env.BONSAI_MCP_MAX_CHARS || 8000); // ~2
 const logDir = () => join(process.env.LOCALAPPDATA || join(homedir(), '.cache'), 'bonsai', 'logs');
 
 export function shrinkText(text, tag = 'mcp') {
-  const t = squeeze(minifyJson(text)).text;
-  const lossy = t !== minifyJson(text);
+  const table = tabulate(text);
+  // Table rows are data, not log noise: never squeeze them, only cap by size below.
+  const t = table ?? squeeze(minifyJson(text)).text;
+  const lossy = table != null || t !== minifyJson(text); // a table drops JSON types: keep the original
   if (!lossy && t.length <= MAX_CHARS) return t;
   // Anything dropped must stay recoverable: save the original and say where.
   mkdirSync(logDir(), { recursive: true });
@@ -23,6 +25,34 @@ export function shrinkText(text, tag = 'mcp') {
   writeFileSync(file, text, { mode: 0o600 });
   const shown = t.length > MAX_CHARS ? t.slice(0, MAX_CHARS) : t;
   return `${shown}\n[bonsai: shortened from ${text.length} chars; full result: ${file}]`;
+}
+
+// Lists of same-shaped objects become header-first TSV: keys once instead of on every row.
+// Applies to a top-level array, or to array-valued properties of a top-level object. Null when nothing qualifies.
+export const MIN_ROWS = 5;
+export function tabulate(text) {
+  const end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
+  if (end < 0 || !/^\s*[[{]/.test(text)) return null;
+  let v;
+  try { v = JSON.parse(text.slice(0, end + 1)); } catch { return null; }
+  const tail = text.slice(end + 1);
+  const cell = (x) => (x === null || typeof x !== 'object') && !/[\t\n]/.test(String(x ?? '')) ? String(x ?? '') : JSON.stringify(x);
+  const tsv = (rows) => {
+    if (!Array.isArray(rows) || rows.length < MIN_ROWS || !rows.every((r) => r && typeof r === 'object' && !Array.isArray(r))) return null;
+    const keys = [...new Set(rows.flatMap(Object.keys))];
+    if (keys.length > 20) return null; // ragged or wide objects read better as JSON
+    return [keys.join('\t'), ...rows.map((r) => keys.map((k) => (k in r ? cell(r[k]) : '')).join('\t'))].join('\n');
+  };
+  const top = tsv(v);
+  if (top) return `[table: ${v.length} rows]\n${top}${tail}`;
+  if (Array.isArray(v) || typeof v !== 'object' || v === null) return null;
+  let any = false;
+  const parts = Object.entries(v).map(([k, val]) => {
+    const t = tsv(val);
+    if (t) { any = true; return `${k} [table: ${val.length} rows]\n${t}`; }
+    return `${k}: ${JSON.stringify(val)}`;
+  });
+  return any ? parts.join('\n') + tail : null;
 }
 
 // Lossless: drop pretty-print whitespace from JSON, also when a tool appends a note after it ("{...}\n\n(note)").
