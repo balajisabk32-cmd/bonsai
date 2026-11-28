@@ -30,9 +30,14 @@ const rows = readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) 
   };
 });
 console.table(rows.map(({ answer, ...rest }) => rest));
-for (const side of ['off', 'on']) {
-  const s = rows.filter((r) => r.run.startsWith(side));
-  const avg = (k) => s.reduce((a, r) => a + (r[k] || 0), 0) / (s.length || 1);
-  console.log(`${side}: avg $${avg('usd').toFixed(3)}, ${Math.round(avg('input'))} input tokens, ${Math.round(avg('output'))} output, ${avg('turns').toFixed(1)} turns`);
+// Labels are "<task>-<off|on>-<n>" (older rounds: "<off|on>-<n>"). Averages per task, then overall.
+const parse = (run) => { const m = run.match(/^(?:(.+)-)?(off|on)-\d+$/); return { task: m?.[1] || 'all', side: m?.[2] }; };
+const avg = (s, k) => s.reduce((a, r) => a + (r[k] || 0), 0) / (s.length || 1);
+for (const task of [...new Set(rows.map((r) => parse(r.run).task)), '(all tasks)']) {
+  const pick = (side) => rows.filter((r) => parse(r.run).side === side && (task === '(all tasks)' || parse(r.run).task === task));
+  const [off, on] = [pick('off'), pick('on')];
+  const pct = (k) => `${(100 * (avg(on, k) / avg(off, k) - 1)).toFixed(0)}%`;
+  console.log(`${task.padEnd(12)} off $${avg(off, 'usd').toFixed(3)} / on $${avg(on, 'usd').toFixed(3)} (${pct('usd')}) | ` +
+    `turns ${avg(off, 'turns').toFixed(1)} / ${avg(on, 'turns').toFixed(1)} (${pct('turns')}) | input ${pct('input')} | output ${pct('output')}`);
 }
 for (const r of rows) console.log(`\n[${r.run}] ${r.answer}`);
