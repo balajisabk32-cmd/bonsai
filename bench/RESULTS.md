@@ -35,3 +35,19 @@ on both sides; and Bonsai's auto-wrap only covers Bash, so PowerShell commands g
 **Pooled, rounds 1 + 3 (5 runs per side): off $0.505, on $0.454, −10%.** Tokens and turns fall consistently
 (input −7% to −27%, turns −21% to −29%); the dollar saving is not yet separated from run-to-run noise
 (single runs range from $0.29 to $0.68).
+
+## Round 4 (3 tasks × 2 runs per side, Bash and PowerShell allowed, 0 blocked commands)
+
+| Task | Cost off → on | Turns off → on | Input tokens | Quality |
+|---|---|---|---|---|
+| review (2,000-line file, tsc, npm ls) | $0.339 → $0.288 (**−15%**) | 10.5 → 8.0 (−24%) | −20% | 1 of 4 runs flagged the answer-lock gap (an "on" run); the rest called it not a bug |
+| lint (130 warnings) | $0.301 → $0.291 (−3%) | 5.5 → 5.0 (−9%) | +5% | all 4 found the same 130 problems |
+| trace (route + 29,806-line data file) | $0.263 → $0.285 (+8%) | 7.5 → 6.0 (−20%) | −8% | all 4 gave the same findings |
+| **All tasks** | **$0.301 → $0.288 (−4%)** | **7.8 → 6.3 (−19%)** | −9% | equal |
+
+Observations: in one lint run the shortened output made the agent re-run ESLint with `-f json` to count problems,
+which cost a turn. The trace runs found the data file by searching, so the low-signal stub never fired.
+
+**All valid rounds pooled (1, 3, 4; 11 runs per side): $0.394 → $0.363 per task (−8%), turns −19% to −29% in every
+round.** Bonsai reliably cuts turns and input; on short tasks like these most of the bill is the fixed prompt and the
+conversation, so the dollar saving is modest. Larger savings show up when outputs are big (files, logs, browser).
