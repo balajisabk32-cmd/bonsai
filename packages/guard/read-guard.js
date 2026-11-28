@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // PreToolUse hook on Read. A full read of a big file is denied once and the agent gets the file's outline instead,
 // so it can read only the ranges it needs. Asking for the same full read again is allowed (no dead ends).
+import { on, knob } from '../mode.js';
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { outline, formatOutline } from './outline.js';
 
-export const MAX_LINES = Number(process.env.BONSAI_READ_MAX_LINES || 300);
+export const MAX_LINES = knob('BONSAI_READ_MAX_LINES', 300, 150);
 const MAX_BYTES = 5e6; // never slurp huge or binary-ish files in a hook
 
 // Files that are large but carry little a model can use: lockfiles, minified bundles, source maps, base64 blobs.
@@ -20,6 +21,7 @@ export function lowSignal(path, text) {
     : /\.map$/i.test(path) ? 'source map'
     : text.length / lines > 1000 ? 'very long lines (minified or generated)'
     : (text.match(/[A-Za-z0-9+/]{200,}={0,2}/g) || []).join('').length > text.length / 2 ? 'mostly base64 data'
+    : /\.svg$/i.test(path) ? 'SVG image'
     : null;
   if (!kind) return null;
   let keys = '';
@@ -70,7 +72,7 @@ export function decide(input, { stateDir = tmpdir() } = {}) {
   };
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop()) && on('block')) {
   try {
     const out = decide(JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')));
     if (out) process.stdout.write(JSON.stringify(out));

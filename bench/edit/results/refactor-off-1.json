@@ -1,0 +1,124 @@
+﻿{
+    "duration_api_ms":  12703,
+    "stop_reason":  "end_turn",
+    "session_id":  "51e21295-a680-43e8-81c5-f0cfe4540764",
+    "total_cost_usd":  0.09324940000000001,
+    "usage":  {
+                  "input_tokens":  10,
+                  "cache_creation_input_tokens":  18011,
+                  "cache_read_input_tokens":  141530,
+                  "output_tokens":  690,
+                  "output_tokens_details":  {
+                                                "thinking_tokens":  36
+                                            },
+                  "server_tool_use":  {
+                                          "web_search_requests":  0,
+                                          "web_fetch_requests":  0
+                                      },
+                  "service_tier":  "standard",
+                  "cache_creation":  {
+                                         "ephemeral_1h_input_tokens":  18011,
+                                         "ephemeral_5m_input_tokens":  0
+                                     },
+                  "inference_geo":  "global",
+                  "iterations":  [
+                                     {
+                                         "input_tokens":  2,
+                                         "output_tokens":  284,
+                                         "cache_read_input_tokens":  32240,
+                                         "cache_creation_input_tokens":  799,
+                                         "cache_creation":  {
+                                                                "ephemeral_5m_input_tokens":  0,
+                                                                "ephemeral_1h_input_tokens":  799
+                                                            },
+                                         "type":  "message"
+                                     }
+                                 ],
+                  "speed":  "standard",
+                  "fallback_credit":  null
+              },
+    "modelUsage":  {
+                       "claude-haiku-5-5":  {
+                                                "inputTokens":  1214,
+                                                "outputTokens":  22,
+                                                "cacheReadInputTokens":  0,
+                                                "cacheCreationInputTokens":  0,
+                                                "webSearchRequests":  0,
+                                                "costUSD":  0.00013240000000000002,
+                                                "contextWindow":  1000000,
+                                                "maxOutputTokens":  128000,
+                                                "thinkingTokens":  0,
+                                                "cacheCreationEphemeral5mInputTokens":  0,
+                                                "cacheCreationEphemeral1hInputTokens":  0,
+                                                "canonicalModel":  "claude-haiku-5-5",
+                                                "provider":  "firstParty",
+                                                "costBasis":  "list"
+                                            },
+                       "claude-sonnet-5-5":  {
+                                                 "inputTokens":  10,
+                                                 "outputTokens":  690,
+                                                 "cacheReadInputTokens":  141530,
+                                                 "cacheCreationInputTokens":  18011,
+                                                 "webSearchRequests":  0,
+                                                 "costUSD":  0.093117,
+                                                 "contextWindow":  1000000,
+                                                 "maxOutputTokens":  128000,
+                                                 "thinkingTokens":  36,
+                                                 "cacheCreationEphemeral5mInputTokens":  0,
+                                                 "cacheCreationEphemeral1hInputTokens":  18011,
+                                                 "canonicalModel":  "claude-sonnet-5-5",
+                                                 "provider":  "firstParty",
+                                                 "costBasis":  "list"
+                                             }
+                   },
+    "permission_denials":  [
+
+                           ],
+    "terminal_reason":  "completed",
+    "fast_mode_state":  "off",
+    "fast_mode_disabled_reason":  "sdk_opt_in_required",
+    "subagent_stats":  {
+                           "spawned":  0,
+                           "requested":  {
+                                             "background":  0,
+                                             "foreground":  0,
+                                             "unset":  0
+                                         },
+                           "started_in_background":  0,
+                           "max_depth":  0,
+                           "spawned_by_subagents":  0,
+                           "completed":  0,
+                           "failed":  0,
+                           "killed":  {
+                                          "parent":  0,
+                                          "user":  0,
+                                          "system":  0
+                                      },
+                           "refused":  {
+                                           "depth_limit":  0,
+                                           "concurrency_limit":  0,
+                                           "budget":  0
+                                       },
+                           "by_type":  {
+
+                                       }
+                       },
+    "safety_stops":  0,
+    "is_error":  false,
+    "num_turns":  5,
+    "subtype":  "success",
+    "api_error_status":  null,
+    "result":  "I renamed `calcTotal` to `orderTotal` in the definition (`src/cart.js`), both callers (`src/invoice.js`, `src/report.js`) and the tests (`test/cart.test.js`). A search finds no remaining `calcTotal`, and I changed nothing else.\n\nThe test run shows 28 passing and 2 failing. Neither failure comes from the rename.\n- **`percent coupon` (`test/cart.test.js`):** the test file already has a comment saying the current code gives the wrong answer (15 instead of 30). That\u0027s a bug in the coupon logic.\n- **`quoted comma` (`test/csv.test.js`):** the CSV parser splits `\"Doe, Jane\"` into two fields. This test doesn\u0027t touch the renamed function.\n\nI left both alone, since you asked for no behaviour changes. I can fix them if you want.",
+    "ttft_ms":  2901,
+    "type":  "result",
+    "duration_ms":  20688,
+    "uuid":  "7a66e462-50d0-473e-8481-f6a50e02c195",
+    "ttft_stream_ms":  2729,
+    "time_to_request_ms":  656,
+    "first_content_frame_ms":  2730,
+    "queued_turn_count":  0,
+    "result_index":  0,
+    "credential_expires_at":  "2026-12-25T14:52:58.703Z",
+    "pass":  true,
+    "check":  "PASS"
+}

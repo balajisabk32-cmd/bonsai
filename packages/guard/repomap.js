@@ -2,6 +2,7 @@
 // SessionStart hook: a short map of the project (folders with file counts, and the top-level definitions of the
 // biggest source files), so the agent knows where things are without spending turns exploring.
 // Only for git repos with enough files to be worth it; capped at ~MAX_CHARS.
+import { on, knob } from '../mode.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -37,7 +38,7 @@ export function buildMap(files, readText) {
   return map;
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/repomap.js')) {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/repomap.js') && on('passive')) {
   try {
     const { cwd } = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
     const files = execFileSync('git', ['ls-files'], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })

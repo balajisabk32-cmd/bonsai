@@ -2,12 +2,13 @@
 // PreToolUse hook on Write: rewriting a whole existing file regenerates every line as output, the most expensive
 // token. The first full overwrite of an existing file over MAX_LINES is denied with a pointer to Edit; asking again
 // goes through (real rewrites stay possible).
+import { on, knob } from '../mode.js';
 import { readFileSync, existsSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
-export const MAX_LINES = Number(process.env.BONSAI_WRITE_MAX_LINES || 100);
+export const MAX_LINES = knob('BONSAI_WRITE_MAX_LINES', 100, 60);
 
 export function decideWrite(input, { stateDir = tmpdir() } = {}) {
   const p = input.tool_input?.file_path;
@@ -22,7 +23,7 @@ export function decideWrite(input, { stateDir = tmpdir() } = {}) {
     `Use Edit for the parts that change. If a full rewrite is really needed, request the same Write again.` } };
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/write-guard.js')) {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/write-guard.js') && on('block')) {
   try {
     const out = decideWrite(JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')));
     if (out) process.stdout.write(JSON.stringify(out));

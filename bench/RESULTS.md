@@ -1,4 +1,35 @@
-# A/B benchmark, 2026-11-28
+# Edit benchmark, 2026-11-28
+
+**−6% cost [95% CI −8%, −3%] · −31% turns · −21% input · −22% output · hidden checks 9/9 → 9/9**
+
+Three multi-turn edit tasks, each in a fresh copy of a small shop app built by
+[make-fixture.mjs](edit/make-fixture.mjs) (planted bugs, noisy failing tests, a 305-line module, a 1,500-line log).
+After each run a hidden check the agent never sees ([checks.mjs](edit/checks.mjs)) decides pass or fail; every
+check was confirmed to fail on the untouched fixture and pass on a correct fix.
+
+- Headless Claude Code 2.1.330, `claude-sonnet-5-5`, $1 cap per run, 3 runs per task per side (18 sessions).
+- Off = all hooks disabled and the global Bonsai rules moved aside. Both arms run with `--strict-mcp-config`.
+- Statistic: geometric mean of per-task cost ratios, 95% bootstrap CI (2,000 resamples of runs within task and side).
+- Script: [edit/edit.ps1](edit/edit.ps1); comparison: [compare.js](compare.js).
+
+| Task | Cost off → on | Change | Turns off → on | Input | Output | Hidden checks |
+|---|---|---|---|---|---|---|
+| trace (bug from a noisy log) | $0.140 → $0.117 | **−17%** | 9.7 → 7.0 | −34% | −20% | 3/3 → 3/3 |
+| fix (failing tests) | $0.101 → $0.100 | −1% | 8.0 → 4.0 | +3% | −33% | 3/3 → 3/3 |
+| refactor (rename across callers) | $0.093 → $0.094 | +2% | 5.0 → 4.7 | −18% | −10% | 3/3 → 3/3 |
+| **All** | **$0.111 → $0.104** | **−6%** [−8%, −3%] | **7.6 → 5.2** | **−21%** | **−22%** | **9/9 → 9/9** |
+
+**What went wrong first, and was fixed:**
+- Round 1 of this benchmark planted a coupon bug that the visible test did not catch ($100 − 10% equals $100 − 10),
+  so agents correctly fixed only the bug they could see and failed the hidden check. The visible test was changed.
+- Round 2 showed +2% cost. The transcripts showed the on arm starting with ~4k more tokens, of which ~3.1k was MCP
+  tool lists that loaded only in that arm; Bonsai's own share is ~1.2k. `--strict-mcp-config` now keeps both arms
+  equal. The read-only rounds below ran before this fix and likely understate Bonsai.
+
+**Limits:** short tasks (~$0.10 each) and 3 runs per side. Not tested: longer sessions (where the capsule and repeat
+references matter), Opus, and the MCP output shrinking (no MCP servers in this benchmark).
+
+# Read-only A/B benchmark, 2026-11-28
 
 Same read-only task in a real Next.js app (review a 2,000-line TSX file, run `tsc --noEmit`, run `npm ls --all`),
 headless Claude Code 2.1.330, `claude-opus-5-5`, 2 runs per side. Off = all hooks disabled and the global Bonsai

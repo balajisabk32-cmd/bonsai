@@ -1,0 +1,130 @@
+﻿{
+    "duration_api_ms":  121059,
+    "stop_reason":  "end_turn",
+    "session_id":  "06878db7-92cf-4a3a-8c0c-bb51231d3674",
+    "total_cost_usd":  0.1190403,
+    "usage":  {
+                  "input_tokens":  10,
+                  "cache_creation_input_tokens":  21614,
+                  "cache_read_input_tokens":  148135,
+                  "output_tokens":  1762,
+                  "output_tokens_details":  {
+                                                "thinking_tokens":  83
+                                            },
+                  "server_tool_use":  {
+                                          "web_search_requests":  0,
+                                          "web_fetch_requests":  0
+                                      },
+                  "service_tier":  "standard",
+                  "cache_creation":  {
+                                         "ephemeral_1h_input_tokens":  21614,
+                                         "ephemeral_5m_input_tokens":  0
+                                     },
+                  "inference_geo":  "global",
+                  "iterations":  [
+                                     {
+                                         "input_tokens":  2,
+                                         "output_tokens":  554,
+                                         "cache_read_input_tokens":  34522,
+                                         "cache_creation_input_tokens":  2120,
+                                         "cache_creation":  {
+                                                                "ephemeral_5m_input_tokens":  0,
+                                                                "ephemeral_1h_input_tokens":  2120
+                                                            },
+                                         "type":  "message"
+                                     }
+                                 ],
+                  "speed":  "standard",
+                  "fallback_credit":  null
+              },
+    "modelUsage":  {
+                       "claude-haiku-5-5":  {
+                                                "inputTokens":  1218,
+                                                "outputTokens":  18,
+                                                "cacheReadInputTokens":  0,
+                                                "cacheCreationInputTokens":  0,
+                                                "webSearchRequests":  0,
+                                                "costUSD":  0.00013079999999999998,
+                                                "contextWindow":  1000000,
+                                                "maxOutputTokens":  128000,
+                                                "thinkingTokens":  0,
+                                                "cacheCreationEphemeral5mInputTokens":  0,
+                                                "cacheCreationEphemeral1hInputTokens":  0,
+                                                "canonicalModel":  "claude-haiku-5-5",
+                                                "provider":  "firstParty",
+                                                "costBasis":  "list"
+                                            },
+                       "claude-sonnet-5-5":  {
+                                                 "inputTokens":  10,
+                                                 "outputTokens":  1762,
+                                                 "cacheReadInputTokens":  148135,
+                                                 "cacheCreationInputTokens":  21614,
+                                                 "webSearchRequests":  0,
+                                                 "costUSD":  0.1189095,
+                                                 "contextWindow":  1000000,
+                                                 "maxOutputTokens":  128000,
+                                                 "thinkingTokens":  83,
+                                                 "cacheCreationEphemeral5mInputTokens":  0,
+                                                 "cacheCreationEphemeral1hInputTokens":  21614,
+                                                 "canonicalModel":  "claude-sonnet-5-5",
+                                                 "provider":  "firstParty",
+                                                 "costBasis":  "list"
+                                             }
+                   },
+    "permission_denials":  [
+                               {
+                                   "tool_name":  "Read",
+                                   "tool_use_id":  "toolu_01UfwaVsyRrci1bdeSP6g1bm",
+                                   "tool_input":  {
+                                                      "file_path":  "C:\\Users\\dell\\AppData\\Local\\Temp\\bonsai-edit-trace-on-3-cdc438\\src\\inventory.js"
+                                                  }
+                               }
+                           ],
+    "terminal_reason":  "completed",
+    "fast_mode_state":  "off",
+    "fast_mode_disabled_reason":  "sdk_opt_in_required",
+    "subagent_stats":  {
+                           "spawned":  0,
+                           "requested":  {
+                                             "background":  0,
+                                             "foreground":  0,
+                                             "unset":  0
+                                         },
+                           "started_in_background":  0,
+                           "max_depth":  0,
+                           "spawned_by_subagents":  0,
+                           "completed":  0,
+                           "failed":  0,
+                           "killed":  {
+                                          "parent":  0,
+                                          "user":  0,
+                                          "system":  0
+                                      },
+                           "refused":  {
+                                           "depth_limit":  0,
+                                           "concurrency_limit":  0,
+                                           "budget":  0
+                                       },
+                           "by_type":  {
+
+                                       }
+                       },
+    "safety_stops":  0,
+    "is_error":  false,
+    "num_turns":  9,
+    "subtype":  "success",
+    "api_error_status":  null,
+    "result":  "I fixed the root cause in `src/inventory.js:187`, but `npm test` still shows 2 failures in code I didn\u0027t touch. The restock error itself can\u0027t be reproduced by the existing tests, because none of them call `restock`.\n\n**Root cause:** `restock(stock, sku, qty)` only checked `typeof qty === \u0027number\u0027`. A negative `qty` was added straight to the stock level. That is how the 2026-11-27 log entry got `SKU-7 = -12` after `restock(qty=-15)`. The same gap also let `NaN`, `Infinity` and fractions through.\n\n**Fix:** `restock` now throws a `RangeError` unless `qty` is a positive integer. A bad value is rejected before `stock` is modified, so stock can\u0027t go negative through this function.\n\n**Tests:** 28 of 30 pass. The 2 failures are `percent coupon` in `test/cart.test.js` (got 15, expected 30) and `quoted comma` in `test/csv.test.js` (the CSV parser splits a quoted `\"Doe, Jane\"` at the comma). I haven\u0027t checked whether they failed before my edit, since the directory isn\u0027t a git repo. They aren\u0027t in `restock` or its callers.\n\n**Not done:**\n- The log\u0027s stack trace points at `src/api/restock.js:14`, which doesn\u0027t exist in this tree. The handler must live elsewhere, so I couldn\u0027t check how it handles the new `RangeError`. If it doesn\u0027t catch it, a bad request will return a 500 instead of a 400.\n- I didn\u0027t add a test for `restock`.",
+    "ttft_ms":  99450,
+    "type":  "result",
+    "duration_ms":  125542,
+    "uuid":  "3c12c333-9b21-40e4-8623-81a256239721",
+    "ttft_stream_ms":  98514,
+    "time_to_request_ms":  679,
+    "first_content_frame_ms":  98516,
+    "queued_turn_count":  0,
+    "result_index":  0,
+    "credential_expires_at":  "2026-12-25T14:52:58.703Z",
+    "pass":  true,
+    "check":  "PASS"
+}

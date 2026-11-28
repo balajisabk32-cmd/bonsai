@@ -3,7 +3,7 @@
 //   install --rules <project dir>  also appends the agent rules (AGENTS.md) to that project's CLAUDE.md
 // Idempotent: entries are found by this repo's path, replaced on install, removed on uninstall.
 // The previous settings are kept in settings.json.bonsai-backup.
-import { readFileSync, writeFileSync, existsSync, copyFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,7 @@ export const HOOKS = {
   PreToolUse: [
     { matcher: 'Read', hooks: [{ type: 'command', command: cmd('guard/read-guard.js') }] },
     { matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: cmd('squeeze/autowrap.js') }] },
+    { matcher: 'Grep|Glob', hooks: [{ type: 'command', command: cmd('guard/search-guard.js') }] },
     { matcher: 'Write', hooks: [{ type: 'command', command: cmd('guard/write-guard.js') }] },
     { matcher: 'mcp__.*__(computer|browser_batch)', hooks: [{ type: 'command', command: cmd('mcp-proxy/shot.js') }] },
   ],
@@ -41,6 +42,10 @@ export function apply(settings, install) {
     if (next.length) s.hooks[event] = next; else delete s.hooks[event];
   }
   if (!Object.keys(s.hooks).length) delete s.hooks;
+  const band = { type: 'command', command: cmd('guard/band.js') };
+  const ourBand = s.statusLine?.command?.includes(`${ROOT}/packages/`);
+  if (install && (!s.statusLine || ourBand)) s.statusLine = band; // never replace the user's own status line
+  else if (!install && ourBand) delete s.statusLine;
   return s;
 }
 
@@ -57,6 +62,9 @@ export function addRules(projectDir) {
   return true;
 }
 
+// Plugin hooks: the same HOOKS table, with paths relative to the plugin root. `install.js plugin` rewrites the file.
+export const pluginHooks = () => JSON.stringify({ hooks: HOOKS }, null, 2).replaceAll(ROOT, '${CLAUDE_PLUGIN_ROOT}') + '\n';
+
 // Per-project effort: lower thinking for projects that only get routine tasks. Writes <dir>/.claude/settings.json.
 export function setEffort(projectDir, level) {
   const LEVELS = ['low', 'medium', 'high', 'xhigh'];
@@ -70,6 +78,15 @@ export function setEffort(projectDir, level) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [action, flag, dir] = process.argv.slice(2);
+  if (action === 'plugin') {
+    mkdirSync(join(ROOT, 'hooks'), { recursive: true });
+    writeFileSync(join(ROOT, 'hooks', 'hooks.json'), pluginHooks()); console.log('wrote hooks/hooks.json'); process.exit(0);
+  }
+  if (action === 'mode') {
+    const { mode, setMode, MODES } = await import('../mode.js');
+    if (flag) setMode(flag);
+    console.log(`bonsai mode: ${mode()} (${MODES.join(' | ')})`); process.exit(0);
+  }
   if (action === 'effort') { console.log(`effortLevel "${flag}" set in ${setEffort(resolve(dir || '.'), flag)}`); process.exit(0); }
   if (!['install', 'uninstall'].includes(action)) { console.error('usage: bonsai install [--rules <project dir>] | bonsai uninstall'); process.exit(2); }
   const path = join(homedir(), '.claude', 'settings.json');
@@ -77,6 +94,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (existsSync(path)) copyFileSync(path, `${path}.bonsai-backup`);
   writeFileSync(path, JSON.stringify(apply(before, action === 'install'), null, 2) + '\n');
   console.log(`${action === 'install' ? 'installed' : 'removed'} Bonsai hooks in ${path} (backup: settings.json.bonsai-backup)`);
+  const command = join(homedir(), '.claude', 'commands', 'bonsai.md');
+  if (action === 'install') {
+    mkdirSync(dirname(command), { recursive: true });
+    writeFileSync(command, `---\ndescription: Set Bonsai mode (rest | watch | prune | shape), or show it\nargument-hint: [rest|watch|prune|shape]\n---\n` +
+      `Run \`node "${ROOT}/packages/install/install.js" mode $ARGUMENTS\` and report its one-line output. Nothing else.\n`);
+  } else if (existsSync(command)) rmSync(command);
   if (action === 'install' && flag === '--rules' && dir) {
     console.log(addRules(resolve(dir)) ? `added rules to ${join(resolve(dir), 'CLAUDE.md')}` : 'rules already present');
   }
