@@ -21,7 +21,7 @@ export function record(input) {
   const a = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : { files: [], commands: [] };
   const push = (list, item, max) => { const i = list.indexOf(item); if (i >= 0) list.splice(i, 1); list.push(item); list.splice(0, list.length - max); };
   if (t.file_path || t.notebook_path) push(a.files, t.file_path || t.notebook_path, MAX_FILES);
-  if (input.tool_name === 'Bash' && t.command) push(a.commands, t.command.slice(0, 200), MAX_CMDS);
+  if (['Bash', 'PowerShell'].includes(input.tool_name) && t.command) push(a.commands, t.command.slice(0, 200), MAX_CMDS);
   writeFileSync(path, JSON.stringify(a, null, 1));
 }
 
@@ -46,7 +46,7 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/capsule.js')) {
       if (process.argv[2] === 'record') {
         record(input);
         // A commit is a natural boundary: the work is saved, so a fresh context costs nothing.
-        if (input.tool_name === 'Bash' && /\bgit\s+commit\b/.test(input.tool_input?.command || '')) {
+        if (['Bash', 'PowerShell'].includes(input.tool_name) && /\bgit\s+commit\b/.test(input.tool_input?.command || '')) {
           process.stdout.write(JSON.stringify({ systemMessage:
             'bonsai: committed. If the next step is a new task, update .bonsai/notes.md and /clear: notes and recent edits come back.' }));
         }
