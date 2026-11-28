@@ -2,6 +2,7 @@
 // bonsai-mcp -- <server command>: stdio MCP proxy. Passes everything through untouched, except tools/call results,
 // whose text is minified (JSON), squeezed (logs) and capped; the full text goes to a log file the agent can read.
 // Works with any MCP client (Claude Code, Codex, Cursor, Gemini CLI, ...).
+import { on, knob } from '../mode.js';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { squeeze } from '../squeeze/squeeze.js';
 
-export const MAX_CHARS = Number(process.env.BONSAI_MCP_MAX_CHARS || 8000); // ~2000 tokens
+export const MAX_CHARS = knob('BONSAI_MCP_MAX_CHARS', 8000, 4000); // ~2000 tokens
 
 const logDir = () => join(process.env.LOCALAPPDATA || join(homedir(), '.cache'), 'bonsai', 'logs');
 

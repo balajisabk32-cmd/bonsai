@@ -3,6 +3,7 @@
 // through bonsai-run automatically, so the agent does not have to remember. The command is passed base64-encoded
 // and runs in the same shell, with the same exit code. No permissionDecision is returned: Claude Code's normal
 // permission check still applies (to the wrapped command).
+import { on, knob } from '../mode.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +23,7 @@ export function wrap(command, tool = 'Bash') {
   return `node "${RUN}" --b64 ${Buffer.from(command, 'utf8').toString('base64')}${tool === 'PowerShell' ? ' --ps' : ''}`;
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('squeeze/autowrap.js')) {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('squeeze/autowrap.js') && on('passive')) {
   try {
     const { tool_name, tool_input } = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
     const command = ['Bash', 'PowerShell'].includes(tool_name) ? wrap(tool_input?.command, tool_name) : null;

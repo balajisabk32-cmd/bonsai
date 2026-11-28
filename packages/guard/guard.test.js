@@ -74,6 +74,17 @@ test('svg over the size floor is stubbed', async () => {
   assert.match(lowSignal('a.svg', '<svg>' + '<path d="M0 0"/>\n'.repeat(2000)), /SVG image/);
 });
 
+test('modes: rest runs nothing, watch runs only passive hooks, shape tightens thresholds', async () => {
+  const { on, knob } = await import('../mode.js');
+  assert.deepEqual(['rest', 'watch', 'prune', 'shape'].map((m) => [on('block', m), on('passive', m)]),
+    [[false, false], [false, true], [true, true], [true, true]]);
+  process.env.BONSAI_MODE = 'shape';
+  assert.equal(knob('BONSAI_X_UNSET', 300, 150), 150);
+  process.env.BONSAI_MODE = 'prune';
+  assert.equal(knob('BONSAI_X_UNSET', 300, 150), 300);
+  delete process.env.BONSAI_MODE;
+});
+
 test('context nudge reads the last usage', async () => {
   const { lastContextTokens } = await import('./context-nudge.js');
   const line = (n) => JSON.stringify({ message: { usage: { input_tokens: 1, cache_read_input_tokens: n, cache_creation_input_tokens: 9 } } });

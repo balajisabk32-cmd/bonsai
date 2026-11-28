@@ -3,12 +3,13 @@
 // asking for the same search again goes through (no dead ends).
 //   Glob: more than MAX matches -> per-directory counts instead of the list.
 //   Grep: head_limit 0 (unlimited) in content mode -> asked to narrow or cap it.
+import { on, knob } from '../mode.js';
 import { readFileSync, writeFileSync, existsSync, globSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 
-export const MAX = Number(process.env.BONSAI_GLOB_MAX || 200);
+export const MAX = knob('BONSAI_GLOB_MAX', 200, 100);
 
 export function decideSearch(input, { stateDir = tmpdir() } = {}) {
   const t = input.tool_input || {};
@@ -35,7 +36,7 @@ export function decideSearch(input, { stateDir = tmpdir() } = {}) {
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } };
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop()) && on('block')) {
   try {
     const out = decideSearch(JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, '')));
     if (out) process.stdout.write(JSON.stringify(out));

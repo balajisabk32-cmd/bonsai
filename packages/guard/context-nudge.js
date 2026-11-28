@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // UserPromptSubmit hook: every call re-sends the whole conversation. When it has grown past BONSAI_CONTEXT_WARN tokens,
 // tell the user (once per 50k growth) that a fresh session (/clear) for a new task is cheaper. Never blocks the prompt.
+import { on, knob } from '../mode.js';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // 60k, not 120k: the capsule makes /clear cheap, and every turn past this point re-sends the whole history.
-export const WARN = Number(process.env.BONSAI_CONTEXT_WARN || 60000);
+export const WARN = knob('BONSAI_CONTEXT_WARN', 60000, 40000);
 
 // Time of the last API call, to spot an expired cache.
 export function lastCallTime(lines) {
@@ -29,7 +30,7 @@ export function lastContextTokens(lines) {
   return 0;
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/context-nudge.js')) {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/context-nudge.js') && on('passive')) {
   try {
     const { transcript_path, session_id } = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
     const lines = existsSync(transcript_path) ? readFileSync(transcript_path, 'utf8').split('\n') : [];

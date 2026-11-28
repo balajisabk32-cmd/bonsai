@@ -3,7 +3,7 @@
 //   install --rules <project dir>  also appends the agent rules (AGENTS.md) to that project's CLAUDE.md
 // Idempotent: entries are found by this repo's path, replaced on install, removed on uninstall.
 // The previous settings are kept in settings.json.bonsai-backup.
-import { readFileSync, writeFileSync, existsSync, copyFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -71,6 +71,11 @@ export function setEffort(projectDir, level) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [action, flag, dir] = process.argv.slice(2);
+  if (action === 'mode') {
+    const { mode, setMode, MODES } = await import('../mode.js');
+    if (flag) setMode(flag);
+    console.log(`bonsai mode: ${mode()} (${MODES.join(' | ')})`); process.exit(0);
+  }
   if (action === 'effort') { console.log(`effortLevel "${flag}" set in ${setEffort(resolve(dir || '.'), flag)}`); process.exit(0); }
   if (!['install', 'uninstall'].includes(action)) { console.error('usage: bonsai install [--rules <project dir>] | bonsai uninstall'); process.exit(2); }
   const path = join(homedir(), '.claude', 'settings.json');
@@ -78,6 +83,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (existsSync(path)) copyFileSync(path, `${path}.bonsai-backup`);
   writeFileSync(path, JSON.stringify(apply(before, action === 'install'), null, 2) + '\n');
   console.log(`${action === 'install' ? 'installed' : 'removed'} Bonsai hooks in ${path} (backup: settings.json.bonsai-backup)`);
+  const command = join(homedir(), '.claude', 'commands', 'bonsai.md');
+  if (action === 'install') {
+    mkdirSync(dirname(command), { recursive: true });
+    writeFileSync(command, `---\ndescription: Set Bonsai mode (rest | watch | prune | shape), or show it\nargument-hint: [rest|watch|prune|shape]\n---\n` +
+      `Run \`node "${ROOT}/packages/install/install.js" mode $ARGUMENTS\` and report its one-line output. Nothing else.\n`);
+  } else if (existsSync(command)) rmSync(command);
   if (action === 'install' && flag === '--rules' && dir) {
     console.log(addRules(resolve(dir)) ? `added rules to ${join(resolve(dir), 'CLAUDE.md')}` : 'rules already present');
   }
