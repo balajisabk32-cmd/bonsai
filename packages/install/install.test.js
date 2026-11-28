@@ -35,5 +35,5 @@ test('install adds every hook, is idempotent, keeps user hooks; uninstall restor
 
 test('plugin hooks/hooks.json is current with HOOKS (run: node packages/install/install.js plugin)', async () => {
   const { pluginHooks, ROOT } = await import('./install.js');
-  assert.equal(readFileSync(join(ROOT, 'hooks', 'hooks.json'), 'utf8'), pluginHooks());
+  assert.equal(readFileSync(join(ROOT, 'hooks', 'hooks.json'), 'utf8').replace(/\r\n/g, '\n'), pluginHooks()); // git may check it out CRLF
 });
