@@ -1,0 +1,6 @@
+{
+  "name": "bonsai",
+  "version": "0.1.0",
+  "description": "Cuts what coding agents read: squeezes command output, guards big reads, writes and searches, shrinks MCP output, measures the real bill.",
+  "hooks": "./hooks/hooks.json"
+}

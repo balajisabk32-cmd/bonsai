@@ -85,6 +85,13 @@ test('modes: rest runs nothing, watch runs only passive hooks, shape tightens th
   delete process.env.BONSAI_MODE;
 });
 
+test('band shows mode, context against the nudge threshold, and savings', async () => {
+  const { band } = await import('./band.js');
+  const line = JSON.stringify({ message: { usage: { input_tokens: 1000, cache_read_input_tokens: 47000, cache_creation_input_tokens: 0 } } });
+  assert.match(band([line], 'prune'), /^bonsai prune · ctx 48k\/60k · saved ~0k tok$/);
+  assert.equal(band([line], 'rest'), 'bonsai rest (off)');
+});
+
 test('context nudge reads the last usage', async () => {
   const { lastContextTokens } = await import('./context-nudge.js');
   const line = (n) => JSON.stringify({ message: { usage: { input_tokens: 1, cache_read_input_tokens: n, cache_creation_input_tokens: 9 } } });

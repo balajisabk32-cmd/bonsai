@@ -42,6 +42,10 @@ export function apply(settings, install) {
     if (next.length) s.hooks[event] = next; else delete s.hooks[event];
   }
   if (!Object.keys(s.hooks).length) delete s.hooks;
+  const band = { type: 'command', command: cmd('guard/band.js') };
+  const ourBand = s.statusLine?.command?.includes(`${ROOT}/packages/`);
+  if (install && (!s.statusLine || ourBand)) s.statusLine = band; // never replace the user's own status line
+  else if (!install && ourBand) delete s.statusLine;
   return s;
 }
 
@@ -58,6 +62,9 @@ export function addRules(projectDir) {
   return true;
 }
 
+// Plugin hooks: the same HOOKS table, with paths relative to the plugin root. `install.js plugin` rewrites the file.
+export const pluginHooks = () => JSON.stringify({ hooks: HOOKS }, null, 2).replaceAll(ROOT, '${CLAUDE_PLUGIN_ROOT}') + '\n';
+
 // Per-project effort: lower thinking for projects that only get routine tasks. Writes <dir>/.claude/settings.json.
 export function setEffort(projectDir, level) {
   const LEVELS = ['low', 'medium', 'high', 'xhigh'];
@@ -71,6 +78,10 @@ export function setEffort(projectDir, level) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [action, flag, dir] = process.argv.slice(2);
+  if (action === 'plugin') {
+    mkdirSync(join(ROOT, 'hooks'), { recursive: true });
+    writeFileSync(join(ROOT, 'hooks', 'hooks.json'), pluginHooks()); console.log('wrote hooks/hooks.json'); process.exit(0);
+  }
   if (action === 'mode') {
     const { mode, setMode, MODES } = await import('../mode.js');
     if (flag) setMode(flag);
