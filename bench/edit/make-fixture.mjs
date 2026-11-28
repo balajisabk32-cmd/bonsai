@@ -50,7 +50,7 @@ put('test/cart.test.js', `import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcTotal } from '../src/cart.js';
 test('no coupon', () => assert.equal(calcTotal([{ price: 10, qty: 2 }]), 20));
-test('percent coupon', () => assert.equal(calcTotal([{ price: 50, qty: 2 }], { type: 'percent', value: 10 }), 90));
+test('percent coupon', () => assert.equal(calcTotal([{ price: 40, qty: 1 }], { type: 'percent', value: 25 }), 30)); // buggy code gives 15
 test('amount coupon', () => assert.equal(calcTotal([{ price: 5, qty: 1 }], { type: 'amount', value: 10 }), 0));
 `);
 put('test/csv.test.js', `import { test } from 'node:test';
