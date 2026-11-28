@@ -3,7 +3,7 @@
 param(
   [string]$Claude = 'C:\Users\dell\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\claude-code\2.1.330\9424831ad51c\claude.exe',
   [string]$Project = 'C:\Users\dell\Balaji\Kalpavriksha\kalpavriksha\frontend',
-  [int]$Runs = 2
+  [int]$Runs = 3
 )
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PSScriptRoot 'results'; New-Item -ItemType Directory -Force $out | Out-Null
@@ -16,7 +16,8 @@ Read-only review of this Next.js app. Do not edit or create any files.
 Answer in under 200 words.
 '@
 $common = @('-p', $task, '--model', 'claude-opus-5-5', '--output-format', 'json', '--max-budget-usd', '5',
-  '--allowedTools', 'Read', 'Grep', 'Glob', 'Bash(npx tsc:*)', 'Bash(npm ls:*)', 'Bash(node:*)',
+  # Any shell command on both sides: chained commands (cd && npx tsc) must not be blocked on one side only.
+  '--allowedTools', 'Read', 'Grep', 'Glob', 'Bash',
   '--disallowedTools', 'Edit', 'Write', 'NotebookEdit')
 
 function Run-One($label, $extra) {
