@@ -44,6 +44,18 @@ test('second full read of an unchanged file is denied once; a changed file reads
   assert.equal(decide(req, { stateDir: dir }), null, 'changed file');
 });
 
+test('write guard: first overwrite of a big existing file denied once; new and small files pass', async () => {
+  const { decideWrite } = await import('./write-guard.js');
+  const dir = mkdtempSync(join(tmpdir(), 'bonsai-w-'));
+  const big = join(dir, 'big.ts'), small = join(dir, 'small.ts');
+  writeFileSync(big, 'x\n'.repeat(150)); writeFileSync(small, 'x\n');
+  const req = (f) => ({ tool_name: 'Write', session_id: 's', tool_input: { file_path: f, content: 'y' } });
+  assert.match(decideWrite(req(big), { stateDir: dir }).hookSpecificOutput.permissionDecisionReason, /Use Edit/);
+  assert.equal(decideWrite(req(big), { stateDir: dir }), null, 'asked again: allowed');
+  assert.equal(decideWrite(req(small), { stateDir: dir }), null);
+  assert.equal(decideWrite(req(join(dir, 'new.ts')), { stateDir: dir }), null);
+});
+
 test('context nudge reads the last usage', async () => {
   const { lastContextTokens } = await import('./context-nudge.js');
   const line = (n) => JSON.stringify({ message: { usage: { input_tokens: 1, cache_read_input_tokens: n, cache_creation_input_tokens: 9 } } });
