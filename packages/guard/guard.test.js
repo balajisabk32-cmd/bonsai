@@ -60,4 +60,7 @@ test('context nudge reads the last usage', async () => {
   const { lastContextTokens } = await import('./context-nudge.js');
   const line = (n) => JSON.stringify({ message: { usage: { input_tokens: 1, cache_read_input_tokens: n, cache_creation_input_tokens: 9 } } });
   assert.equal(lastContextTokens([line(100), line(5000), '{"type":"user"}']), 5010);
+  const { lastCallTime } = await import('./context-nudge.js');
+  const at = (ts) => JSON.stringify({ timestamp: ts, message: { usage: { input_tokens: 1 } } });
+  assert.equal(lastCallTime([at('2026-01-01T00:00:00Z'), at('2026-01-01T02:00:00Z'), '{}']), Date.parse('2026-01-01T02:00:00Z'));
 });

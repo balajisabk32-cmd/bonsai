@@ -8,6 +8,15 @@ import { join } from 'node:path';
 // 60k, not 120k: the capsule makes /clear cheap, and every turn past this point re-sends the whole history.
 export const WARN = Number(process.env.BONSAI_CONTEXT_WARN || 60000);
 
+// Time of the last API call, to spot an expired cache.
+export function lastCallTime(lines) {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].includes('"usage"')) continue;
+    try { const r = JSON.parse(lines[i]); if (r.message?.usage && r.timestamp) return Date.parse(r.timestamp); } catch { /* partial line */ }
+  }
+  return null;
+}
+
 // Context size of the last API call = everything the model read on it.
 export function lastContextTokens(lines) {
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -23,7 +32,18 @@ export function lastContextTokens(lines) {
 if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/context-nudge.js')) {
   try {
     const { transcript_path, session_id } = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
-    const tokens = existsSync(transcript_path) ? lastContextTokens(readFileSync(transcript_path, 'utf8').split('\n')) : 0;
+    const lines = existsSync(transcript_path) ? readFileSync(transcript_path, 'utf8').split('\n') : [];
+    const tokens = lastContextTokens(lines);
+    // After an hour idle the cache has expired: this message would rewrite the whole history at the cache-write price.
+    // Measured: 8 such rebuilds were ~$18 of $133 across all sessions.
+    const idleMin = (Date.now() - (lastCallTime(lines) ?? Date.now())) / 6e4;
+    if (idleMin > 60 && tokens > 20000) {
+      process.stdout.write(JSON.stringify({ systemMessage:
+        `bonsai: ${Math.round(idleMin)} min since the last reply, so the cache has expired and this message re-writes ` +
+        `all ${Math.round(tokens / 1000)}k tokens of history. If you are starting something new, /clear is cheaper ` +
+        `(notes and recent edits come back).` }));
+      process.exit(0);
+    }
     const step = Math.floor(tokens / 50000);
     const mark = join(tmpdir(), `bonsai-nudge-${session_id}`);
     const last = existsSync(mark) ? Number(readFileSync(mark, 'utf8')) : -1;
