@@ -56,6 +56,24 @@ test('write guard: first overwrite of a big existing file denied once; new and s
   assert.equal(decideWrite(req(join(dir, 'new.ts')), { stateDir: dir }), null);
 });
 
+test('search guard: big Glob and unlimited Grep denied once with summary; small ones pass', async () => {
+  const { decideSearch } = await import('./search-guard.js');
+  const dir = mkdtempSync(join(tmpdir(), 'bonsai-s-'));
+  for (let i = 0; i < 250; i++) writeFileSync(join(dir, `f${i}.txt`), '');
+  const g = (pattern) => ({ tool_name: 'Glob', session_id: 's', tool_input: { pattern, path: dir } });
+  assert.match(decideSearch(g('*.txt'), { stateDir: dir }).hookSpecificOutput.permissionDecisionReason, /matches 250 files[\s\S]*\.\/  250/);
+  assert.equal(decideSearch(g('*.txt'), { stateDir: dir }), null, 'asked again: allowed');
+  assert.equal(decideSearch(g('f1.txt'), { stateDir: dir }), null);
+  const grep = (head_limit) => ({ tool_name: 'Grep', session_id: 's', tool_input: { pattern: 'x', output_mode: 'content', head_limit } });
+  assert.match(decideSearch(grep(0), { stateDir: dir }).hookSpecificOutput.permissionDecisionReason, /files_with_matches/);
+  assert.equal(decideSearch(grep(50), { stateDir: dir }), null);
+});
+
+test('svg over the size floor is stubbed', async () => {
+  const { lowSignal } = await import('./read-guard.js');
+  assert.match(lowSignal('a.svg', '<svg>' + '<path d="M0 0"/>\n'.repeat(2000)), /SVG image/);
+});
+
 test('context nudge reads the last usage', async () => {
   const { lastContextTokens } = await import('./context-nudge.js');
   const line = (n) => JSON.stringify({ message: { usage: { input_tokens: 1, cache_read_input_tokens: n, cache_creation_input_tokens: 9 } } });

@@ -20,6 +20,7 @@ export function lowSignal(path, text) {
     : /\.map$/i.test(path) ? 'source map'
     : text.length / lines > 1000 ? 'very long lines (minified or generated)'
     : (text.match(/[A-Za-z0-9+/]{200,}={0,2}/g) || []).join('').length > text.length / 2 ? 'mostly base64 data'
+    : /\.svg$/i.test(path) ? 'SVG image'
     : null;
   if (!kind) return null;
   let keys = '';

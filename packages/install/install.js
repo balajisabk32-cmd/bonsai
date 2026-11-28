@@ -20,6 +20,7 @@ export const HOOKS = {
   PreToolUse: [
     { matcher: 'Read', hooks: [{ type: 'command', command: cmd('guard/read-guard.js') }] },
     { matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: cmd('squeeze/autowrap.js') }] },
+    { matcher: 'Grep|Glob', hooks: [{ type: 'command', command: cmd('guard/search-guard.js') }] },
     { matcher: 'Write', hooks: [{ type: 'command', command: cmd('guard/write-guard.js') }] },
     { matcher: 'mcp__.*__(computer|browser_batch)', hooks: [{ type: 'command', command: cmd('mcp-proxy/shot.js') }] },
   ],
