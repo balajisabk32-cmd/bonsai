@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <img src="docs/logo.webp" alt="Bonsai logo: a pruned bonsai tree with shears" width="160">
 </p>
 
@@ -26,17 +26,20 @@ agent can use, and reporting tools that show where the money goes.
 
 ## Results
 
-**A/B benchmark** â€” the same read-only review task on a real 345-file Next.js app, Claude Code 2.1.330,
-`claude-opus-5-5`, two runs per side ([method and raw numbers](bench/RESULTS.md)):
+**A/B benchmark**: read-only tasks (code review, lint report, route and data trace) on a real 345-file Next.js
+app, Claude Code 2.1.330, `claude-opus-5-5`, 11 runs per side over three rounds
+([method and raw numbers](bench/RESULTS.md)):
 
 | | Without Bonsai | With Bonsai | Change |
 |---|---|---|---|
-| Cost per task (API-equivalent) | $0.659 | $0.469 | **âˆ’29%** |
-| Turns | 17.5 | 12.5 | âˆ’29% |
-| Output tokens | 3,519 | 2,745 | âˆ’22% |
-| Answer quality | found the bug | found the same bug | unchanged |
+| Turns per task | | | **−19% to −29%** in every round |
+| Cost per task (API-equivalent, pooled) | $0.394 | $0.363 | **−8%** |
+| Best single task (code review) | $0.339 | $0.288 | −15% |
+| Answer quality | | | equal across tasks |
 
-> Two runs per side is a small sample: treat âˆ’29% as an early signal, not a settled figure.
+> Bonsai reliably cuts turns and input. On short tasks most of the bill is the fixed prompt and the conversation,
+> so the dollar saving is modest there; it grows with big outputs (large files, logs, browser results).
+> Single runs vary from $0.25 to $0.68, so small differences are within noise.
 
 **Per-tool measurements** on real output:
 
@@ -46,7 +49,7 @@ agent can use, and reporting tools that show where the money goes.
 | `npm ls --all` (command squeezer) | 76k chars | 3.8k chars | 95% |
 | `git log --stat -n 40` | 49k chars | 20k chars | 58% |
 | Browser page-script result (MCP hook) | 18k chars | 8k chars | 56%, full copy saved |
-| Browser screenshot | 799Ã—609 | 392Ã—298 | ~75% fewer image tokens |
+| Browser screenshot | 799×609 | 392×298 | ~75% fewer image tokens |
 | Identical repeated output | full output | one line | ~99% |
 
 ## Quick start
@@ -64,7 +67,7 @@ node packages/install/install.js install --rules ~/.claude   # hooks + rules for
 - Safe to re-run. Takes effect in **new** sessions.
 - Undo: `node packages/install/install.js uninstall`.
 
-**Other agents** (Codex, Cursor, Aider, Gemini CLI, â€¦): copy [AGENTS.md](AGENTS.md) into the project's `AGENTS.md`
+**Other agents** (Codex, Cursor, Aider, Gemini CLI, …): copy [AGENTS.md](AGENTS.md) into the project's `AGENTS.md`
 and use the command squeezer and MCP proxy below. The hooks are Claude Code only.
 
 ## How it works
