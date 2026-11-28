@@ -18,9 +18,9 @@ test('screenshots get a default scale; explicit scale and other actions are left
 });
 
 test('JSON with a trailing note is minified losslessly; any cut saves the full text', () => {
-  const pretty = JSON.stringify(Array.from({ length: 400 }, (_, i) => ({ id: i })), null, 2) + '\n\n(captured at origin x)';
-  const out = shrinkText(pretty);
-  assert.equal(out, JSON.stringify(Array.from({ length: 400 }, (_, i) => ({ id: i }))) + '\n\n(captured at origin x)');
+  const nums = Array.from({ length: 400 }, (_, i) => i); // not objects, so minified rather than tabulated
+  const out = shrinkText(JSON.stringify(nums, null, 2) + '\n\n(captured at origin x)');
+  assert.equal(out, JSON.stringify(nums) + '\n\n(captured at origin x)');
   const log = Array.from({ length: 600 }, (_, i) => `step ${i}`).join('\n');
   const cut = shrinkText(log);
   const file = cut.match(/full result: (.+)\]$/)[1];

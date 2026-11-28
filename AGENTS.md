@@ -10,7 +10,10 @@ Copy this section into any project's `AGENTS.md` (Codex, Cursor, Aider, Gemini C
   need, then request them together in one turn (several tool calls at once, or commands chained with `&&`).
   Use the repo map given at session start instead of exploring folder by folder.
 - Before reading a big file in full, get its outline first (search for definitions, or read a range) and read only the parts you need.
-- Do not re-read a file you already read unless it changed.
+- Do not re-read a file you already read unless it changed. After editing, check your change with `git diff`
+  instead of re-reading the whole file.
+- Send wide, noisy exploration (tracing through many files, reading library docs, bisecting a failure) to a
+  subagent that returns a short summary, so the raw material never enters the main conversation.
 - Keep `.bonsai/notes.md` current during long work: decisions made, approaches ruled out and why, open questions,
   next step. A few short bullets, updated when something is settled. It is handed back after `/clear` or compaction,
   so the session can be cleared often without losing progress.

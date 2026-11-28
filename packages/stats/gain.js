@@ -12,6 +12,7 @@ const RULES = [
   // shortcut: counts the denied read as saved even if the agent re-requested the full file; read the
   // follow-up Read to correct this if the numbers drive a decision.
   ['outline', /bonsai: .+? is large \((\d+) chars\)/],
+  ['stub', /bonsai: .+? is low-signal \((\d+) chars\)/],
   ['reread', /unchanged since you read it in full earlier in this session \((\d+) chars\)/],
 ];
 const SHOT = /Screenshot size: (\d+)x(\d+) 0\.49-scale view; coordinate frame: (\d+)x(\d+)/; // Bonsai's marker scale
