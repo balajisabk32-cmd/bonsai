@@ -17,15 +17,15 @@ const NOISY = new RegExp([
 // Never wrap: already wrapped, interactive or long-running servers/watchers.
 const SKIP = /squeeze\/run\.js|\b(dev|start|serve|watch)\b|--watch|\s-w\b/;
 
-export function wrap(command) {
+export function wrap(command, tool = 'Bash') {
   if (!command || !NOISY.test(command) || SKIP.test(command)) return null;
-  return `node "${RUN}" --b64 ${Buffer.from(command, 'utf8').toString('base64')}`;
+  return `node "${RUN}" --b64 ${Buffer.from(command, 'utf8').toString('base64')}${tool === 'PowerShell' ? ' --ps' : ''}`;
 }
 
 if (process.argv[1]?.replace(/\\/g, '/').endsWith('squeeze/autowrap.js')) {
   try {
     const { tool_name, tool_input } = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
-    const command = tool_name === 'Bash' ? wrap(tool_input?.command) : null;
+    const command = ['Bash', 'PowerShell'].includes(tool_name) ? wrap(tool_input?.command, tool_name) : null;
     if (command) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: { ...tool_input, command } } }));
   } catch { /* never block a command */ }
   process.exit(0);

@@ -16,10 +16,20 @@ const cmd = args[0] === '--b64' ? Buffer.from(args[1] || '', 'base64').toString(
 if (!cmd) { console.error('usage: bonsai-run -- <command>'); process.exit(2); }
 
 // Run in the caller's shell (e.g. Git Bash on Windows) so the command means what the agent wrote.
-const shell = process.env.SHELL;
-// POSIX shells: merge stderr into stdout at the source so errors stay in the order they were printed.
-const script = shell && /(ba|z|)sh(\.exe)?$/i.test(shell) ? `{ ${cmd}\n} 2>&1` : cmd;
-const r = spawnSync(script, { shell: shell || true, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+const opts = { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 };
+let r;
+if (args.includes('--ps')) {
+  // From the PowerShell tool: run in Windows PowerShell, passed as -EncodedCommand so nothing gets re-quoted.
+  // Exit code: the last native command's code, or 1 if the last cmdlet failed.
+  // No progress records: piped, PowerShell 5.1 emits them as CLIXML noise.
+  const ps = `$ProgressPreference = 'SilentlyContinue'\n$global:LASTEXITCODE = 0\n${cmd}\nif (-not $?) { if ($LASTEXITCODE) { exit $LASTEXITCODE } else { exit 1 } }\nexit $LASTEXITCODE`;
+  r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], opts);
+} else {
+  const shell = process.env.SHELL;
+  // POSIX shells: merge stderr into stdout at the source so errors stay in the order they were printed.
+  const script = shell && /(ba|z|)sh(\.exe)?$/i.test(shell) ? `{ ${cmd}\n} 2>&1` : cmd;
+  r = spawnSync(script, { ...opts, shell: shell || true });
+}
 const raw = (r.stdout || '') + (r.stderr ? `\n${r.stderr}` : '') + (r.error ? `\n${r.error.message}` : '');
 const code = r.status ?? 1;
 const s = squeeze(raw, { budget: Number(process.env.BONSAI_RUN_BUDGET || 120) });

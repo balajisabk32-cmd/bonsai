@@ -17,7 +17,7 @@ Answer in under 200 words.
 '@
 $common = @('-p', $task, '--model', 'claude-opus-5-5', '--output-format', 'json', '--max-budget-usd', '5',
   # Any shell command on both sides: chained commands (cd && npx tsc) must not be blocked on one side only.
-  '--allowedTools', 'Read', 'Grep', 'Glob', 'Bash',
+  '--allowedTools', 'Read', 'Grep', 'Glob', 'Bash', 'PowerShell',
   '--disallowedTools', 'Edit', 'Write', 'NotebookEdit')
 
 function Run-One($label, $extra) {

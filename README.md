@@ -73,7 +73,7 @@ and use the command squeezer and MCP proxy below. The hooks are Claude Code only
 |---|---|---|---|
 | **Read guard** | Full reads of big files | Denies the first full read of a file over 300 lines and returns its outline (every class, function and heading with line ranges); also blocks re-reading an unchanged file | Claude Code |
 | **Command squeezer** | Test, build, lint, install and git output | Keeps errors with their stack lines, failures, warnings and the summary; drops passing lines, progress bars and repeats; keeps the exit code | Any agent |
-| **Auto-wrap** | Same, without relying on the agent | Reroutes noisy shell commands through the squeezer, in the same shell with pipes, quotes and exit code intact | Claude Code |
+| **Auto-wrap** | Same, without relying on the agent | Reroutes noisy Bash and PowerShell commands through the squeezer, in the same shell with pipes, quotes and exit code intact | Claude Code |
 | **MCP proxy** | Tool results from local MCP servers | Minifies JSON losslessly, squeezes logs, caps at ~2k tokens | Any MCP client |
 | **MCP hook** | Results from built-in tools (e.g. the desktop app's browser) | Same rules as the proxy, applied after the tool runs | Claude Code |
 | **Screenshot scaling** | Browser screenshots | Captures at about half size; clicks keep full-size coordinates; zoom stays sharp | Claude Code |

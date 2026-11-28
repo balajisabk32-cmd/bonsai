@@ -18,3 +18,20 @@ check. One Bonsai run also found that both dialogs are dead code. No run edited 
 
 Caveat: 2 runs per side is a small sample, and the off runs alone differ by 11 turns. Treat −29% as an early
 signal, not a settled number; more tasks and runs are needed before it is quoted as a result.
+
+## Round 3 (3 runs per side, all Bash allowed)
+
+| | Off (avg of 3) | On (avg of 3) | Change |
+|---|---|---|---|
+| Cost | $0.403 | $0.443 | **+10%** |
+| Turns | 12.3 | 9.7 | −21% |
+| Input tokens | 319,934 | 234,175 | −27% |
+| Output tokens | 2,601 | 2,215 | −15% |
+
+Quality: 5 of 6 runs found the main bug (off-3 missed it). Two "on" runs wrote ~25k more tokens to the 1-hour cache,
+which outweighed the smaller input. Flaw found: agents tried the PowerShell tool first, which this run did not allow,
+on both sides; and Bonsai's auto-wrap only covers Bash, so PowerShell commands go unsqueezed.
+
+**Pooled, rounds 1 + 3 (5 runs per side): off $0.505, on $0.454, −10%.** Tokens and turns fall consistently
+(input −7% to −27%, turns −21% to −29%); the dollar saving is not yet separated from run-to-run noise
+(single runs range from $0.29 to $0.68).

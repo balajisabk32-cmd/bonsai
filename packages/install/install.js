@@ -19,12 +19,12 @@ export const HOOKS = {
   UserPromptSubmit: [{ hooks: [{ type: 'command', command: cmd('guard/context-nudge.js') }] }],
   PreToolUse: [
     { matcher: 'Read', hooks: [{ type: 'command', command: cmd('guard/read-guard.js') }] },
-    { matcher: 'Bash', hooks: [{ type: 'command', command: cmd('squeeze/autowrap.js') }] },
+    { matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: cmd('squeeze/autowrap.js') }] },
     { matcher: 'Write', hooks: [{ type: 'command', command: cmd('guard/write-guard.js') }] },
     { matcher: 'mcp__.*__(computer|browser_batch)', hooks: [{ type: 'command', command: cmd('mcp-proxy/shot.js') }] },
   ],
   PostToolUse: [
-    { matcher: 'Edit|Write|MultiEdit|NotebookEdit|Bash', hooks: [{ type: 'command', command: cmd('guard/capsule.js', 'record') }] },
+    { matcher: 'Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell', hooks: [{ type: 'command', command: cmd('guard/capsule.js', 'record') }] },
     { matcher: 'mcp__.*', hooks: [{ type: 'command', command: cmd('mcp-proxy/hook.js') }] },
   ],
 };

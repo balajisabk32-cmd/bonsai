@@ -30,6 +30,15 @@ test('autowrap picks noisy commands only, and the wrapped command round-trips ex
   assert.equal(Buffer.from(wrap(orig).split('--b64 ')[1], 'base64').toString(), orig);
 });
 
+test('PowerShell commands are wrapped for PowerShell and keep their exit code', { skip: process.platform !== 'win32' }, async () => {
+  const { wrap } = await import('./autowrap.js');
+  assert.match(wrap('npm test', 'PowerShell'), / --ps$/);
+  const ps = 'Write-Output "a|b"; cmd /c exit 4';
+  const r = spawnSync(process.execPath, ['packages/squeeze/run.js', '--b64', Buffer.from(ps).toString('base64'), '--ps'], { encoding: 'utf8' });
+  assert.equal(r.status, 4);
+  assert.match(r.stdout, /a\|b\n[\s\S]*\[exit 4\]/);
+});
+
 test('run keeps the exit code', () => {
   const r = spawnSync(process.execPath, ['packages/squeeze/run.js', '--', 'node -e "process.exit(3)"'], { encoding: 'utf8' });
   assert.equal(r.status, 3);
