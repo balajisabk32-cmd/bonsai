@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="docs/logo.webp" alt="Bonsai logo: a pruned bonsai tree with shears" width="160">
 </p>
 
@@ -26,17 +26,17 @@ agent can use, and reporting tools that show where the money goes.
 
 ## Results
 
-**A/B benchmark** — the same read-only review task on a real 345-file Next.js app, Claude Code 2.1.330,
+**A/B benchmark** â€” the same read-only review task on a real 345-file Next.js app, Claude Code 2.1.330,
 `claude-opus-5-5`, two runs per side ([method and raw numbers](bench/RESULTS.md)):
 
 | | Without Bonsai | With Bonsai | Change |
 |---|---|---|---|
-| Cost per task (API-equivalent) | $0.659 | $0.469 | **−29%** |
-| Turns | 17.5 | 12.5 | −29% |
-| Output tokens | 3,519 | 2,745 | −22% |
+| Cost per task (API-equivalent) | $0.659 | $0.469 | **âˆ’29%** |
+| Turns | 17.5 | 12.5 | âˆ’29% |
+| Output tokens | 3,519 | 2,745 | âˆ’22% |
 | Answer quality | found the bug | found the same bug | unchanged |
 
-> Two runs per side is a small sample: treat −29% as an early signal, not a settled figure.
+> Two runs per side is a small sample: treat âˆ’29% as an early signal, not a settled figure.
 
 **Per-tool measurements** on real output:
 
@@ -46,7 +46,7 @@ agent can use, and reporting tools that show where the money goes.
 | `npm ls --all` (command squeezer) | 76k chars | 3.8k chars | 95% |
 | `git log --stat -n 40` | 49k chars | 20k chars | 58% |
 | Browser page-script result (MCP hook) | 18k chars | 8k chars | 56%, full copy saved |
-| Browser screenshot | 799×609 | 392×298 | ~75% fewer image tokens |
+| Browser screenshot | 799Ã—609 | 392Ã—298 | ~75% fewer image tokens |
 | Identical repeated output | full output | one line | ~99% |
 
 ## Quick start
@@ -64,7 +64,7 @@ node packages/install/install.js install --rules ~/.claude   # hooks + rules for
 - Safe to re-run. Takes effect in **new** sessions.
 - Undo: `node packages/install/install.js uninstall`.
 
-**Other agents** (Codex, Cursor, Aider, Gemini CLI, …): copy [AGENTS.md](AGENTS.md) into the project's `AGENTS.md`
+**Other agents** (Codex, Cursor, Aider, Gemini CLI, â€¦): copy [AGENTS.md](AGENTS.md) into the project's `AGENTS.md`
 and use the command squeezer and MCP proxy below. The hooks are Claude Code only.
 
 ## How it works
@@ -80,7 +80,8 @@ and use the command squeezer and MCP proxy below. The hooks are Claude Code only
 | **Repeat references** | Identical output returned twice | Replies with a one-line reference to the earlier copy | Any agent / Claude Code |
 | **Repo map** | Exploration turns | Hands the agent the folder layout and the biggest files' main definitions at session start | Claude Code |
 | **State capsule** | Lost progress after `/clear` | Records edited files and commands; the agent keeps short notes; both come back after `/clear` or compaction | Claude Code |
-| **Context nudge** | Long conversations | Suggests `/clear` once the context passes 120k tokens | Claude Code |
+| **Context nudge** | Long conversations | Suggests `/clear` once the context passes 60k tokens, and after each `git commit` | Claude Code |
+| **Write guard** | Output spent rewriting whole files | Redirects the first full overwrite of an existing file over 100 lines to Edit; asking again goes through | Claude Code |
 | **Skill parking** | Fixed per-call overhead | Moves never-used skills out of the load path (reversible) | Claude Code |
 | **Agent rules** | Turns and output | Batch requests, edit surgically, outline before reading, short replies | Any agent |
 
@@ -159,8 +160,9 @@ node packages/install/install.js effort low /path/to/project   # low | medium | 
 | `BONSAI_RUN_BUDGET` | `120` | Lines kept by the command squeezer |
 | `BONSAI_MCP_MAX_CHARS` | `8000` | Cap on MCP tool results (~2k tokens) |
 | `BONSAI_SHOT_SCALE` | `0.49` | Default screenshot scale |
-| `BONSAI_CONTEXT_WARN` | `120000` | Context size that triggers the `/clear` nudge |
+| `BONSAI_CONTEXT_WARN` | `60000` | Context size that triggers the `/clear` nudge |
 | `BONSAI_MAP_CHARS` | `2400` | Size cap of the repo map |
+| `BONSAI_WRITE_MAX_LINES` | `100` | Existing-file size at which a full rewrite is redirected to Edit |
 
 ## Compared with other tools
 

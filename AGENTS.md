@@ -31,6 +31,7 @@ Copy this section into any project's `AGENTS.md` (Codex, Cursor, Aider, Gemini C
 - Think first: state assumptions, and ask when the request is unclear instead of building the wrong thing.
 - Simplest change that fully works: no speculative features, options, abstractions or "for later" code.
 - Surgical edits: change only the lines the task needs, with Edit, never rewrite whole files. Touch nothing unrelated.
-- Goal-driven: define the check that proves it works (a test, a command), run it, stop when it passes.
+- Goal-driven: define the check that proves it works (a test, a command), run it, stop when it passes. Run all
+  checks in one shell call (`typecheck && lint && test`), not one turn each.
 - Short replies: what changed and what is not verified. No recaps, no restating the code.
 - Between build steps: update `.bonsai/notes.md`, then `/clear` (or start a new session) for the next step.

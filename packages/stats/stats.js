@@ -25,7 +25,9 @@ const estTokens = (content) => Math.ceil((typeof content === 'string' ? content 
 
 export function analyzeLines(lines, { subagent = false } = {}) {
   const out = { cost: 0, byCategory: {}, unpricedModels: new Set(), unknownTypes: new Set(), versions: new Set(),
-    calls: 0, prompts: 0, first: null, last: null, gaps5to60: 0, gaps: 0 };
+    calls: 0, prompts: 0, first: null, last: null, gaps5to60: 0, gaps: 0,
+    // Where input money goes: many turns show up as cache reads; a busted prompt prefix as big mid-session writes.
+    byType: { uncached: 0, cacheWrite: 0, cacheRead: 0, output: 0 }, spikes: 0, spikeCost: 0 };
   let lastCall = null; // a 5-min cache expires on gaps over 5 min; a 1-h cache survives gaps up to 60 min
   const add = (k, v) => { out.byCategory[k] = (out.byCategory[k] || 0) + v; };
   const toolCat = new Map();   // tool_use id -> category
@@ -68,6 +70,14 @@ export function analyzeLines(lines, { subagent = false } = {}) {
     const inputCost = (u.input_tokens * p.in + w5m * p.cw5m + w1h * p.cw1h + (u.cache_read_input_tokens ?? 0) * p.cr) / M;
     const outputCost = u.output_tokens * p.out / M;
     out.cost += inputCost + outputCost;
+    const writeCost = (w5m * p.cw5m + w1h * p.cw1h) / M;
+    out.byType.uncached += u.input_tokens * p.in / M;
+    out.byType.cacheWrite += writeCost;
+    out.byType.cacheRead += (u.cache_read_input_tokens ?? 0) * p.cr / M;
+    out.byType.output += outputCost;
+    // shortcut: 20k-token write after the first call = prefix rebuilt (cache expiry, compaction or a changed prefix);
+    // telling those apart needs the gap and compaction markers, add them if spikes turn out to matter.
+    if (out.calls > 1 && w5m + w1h > 20000) { out.spikes++; out.spikeCost += writeCost; }
     if (subagent) { add('subagents', inputCost + outputCost); continue; }
     add('output', outputCost);
 
@@ -96,6 +106,7 @@ function* jsonlFiles(dir) {
 
 export function run(root) {
   const total = { cost: 0, byCategory: {}, sessions: 0, calls: 0, prompts: 0, wallMs: 0, gaps: 0, gaps5to60: 0,
+    byType: { uncached: 0, cacheWrite: 0, cacheRead: 0, output: 0 }, spikes: 0, spikeCost: 0,
     unpriced: new Set(), unknown: new Set(), versions: new Set() };
   for (const f of jsonlFiles(root)) {
     const subagent = /[\\/]subagents[\\/]/.test(f);
@@ -103,6 +114,8 @@ export function run(root) {
     if (!subagent && s.calls) total.sessions++;
     total.cost += s.cost; total.calls += s.calls; total.prompts += s.prompts;
     total.gaps += s.gaps; total.gaps5to60 += s.gaps5to60;
+    total.spikes += s.spikes; total.spikeCost += s.spikeCost;
+    for (const [k, v] of Object.entries(s.byType)) total.byType[k] += v;
     if (!subagent && s.first) total.wallMs += Date.parse(s.last) - Date.parse(s.first);
     for (const [k, v] of Object.entries(s.byCategory)) total.byCategory[k] = (total.byCategory[k] || 0) + v;
     s.unpricedModels.forEach((m) => total.unpriced.add(m));
@@ -124,6 +137,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log(`API-equivalent cost: $${t.cost.toFixed(2)}\n`);
     for (const [k, v] of rows) console.log(`${k.padEnd(26)} $${v.toFixed(2).padStart(9)}  ${(100 * v / t.cost).toFixed(1).padStart(5)}%`);
     // 1h writes cost 2x input vs 1.25x for 5m, but a 5m cache re-writes the whole context after every pause over 5 min.
+    console.log('\nBy token type:');
+    for (const [k, v] of Object.entries(t.byType)) console.log(`  ${k.padEnd(11)} $${v.toFixed(2).padStart(9)}  ${(100 * v / t.cost).toFixed(1).padStart(5)}%`);
+    console.log(`  Cache-write spikes (>20k tokens mid-session): ${t.spikes}, $${t.spikeCost.toFixed(2)}` +
+      (t.byType.cacheRead > t.byType.cacheWrite ? '. Cache reads dominate: cut turns.' : '. Writes dominate: look for prefix changes.'));
     const pct = t.gaps ? (100 * t.gaps5to60) / t.gaps : 0;
     console.log(`\nCache TTL: ${pct.toFixed(1)}% of gaps between calls are 5-60 min. ` +
       (pct > 2 ? 'Keep the 1-hour cache (pauses would expire a 5-minute one).' : 'Few pauses: promptCacheTtl "5m" is likely cheaper.'));

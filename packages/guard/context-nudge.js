@@ -5,7 +5,8 @@ import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const WARN = Number(process.env.BONSAI_CONTEXT_WARN || 120000);
+// 60k, not 120k: the capsule makes /clear cheap, and every turn past this point re-sends the whole history.
+export const WARN = Number(process.env.BONSAI_CONTEXT_WARN || 60000);
 
 // Context size of the last API call = everything the model read on it.
 export function lastContextTokens(lines) {

@@ -148,7 +148,12 @@ Data: at least 50 real TypeScript sessions from at least **3 repos** and **2 or 
 
 > **Gate 1:** Let `S` = share of total API-equivalent cost (input + cache write + cumulative cache read) spent on reads of functions ≥150 lines, `R` = expected line reduction (0.7, from Gate 2A's 30% kept-line target), `O` = estimated tool-call overhead as a share of cost. **Abort the slicer** unless `S × R − O ≥ 0.20` (the Gate 2B cost target), i.e. roughly `S ≥ 30%`. Continue with stats + handles.
 
-### Phase 2A: Slicer prototype and precision gate (4 to 6 weeks, no agent eval)
+> **Decision 2026-11-28: Gate 1 failed, slicer stopped.** All file reads together were under 3% of API-equivalent
+> cost across ~10 sessions and the A/B benchmark, so reads of functions ≥150 lines (a subset) are under 3%, far
+> below the ~30% needed. No per-function attribution is needed to show this. Revisit only if total file reads
+> climb past ~15–20% as more sessions accumulate. Effort moves to conversation overhead (58–68%) and output.
+
+### Phase 2A: Slicer prototype and precision gate (4 to 6 weeks, no agent eval) — stopped at Gate 1
 (Original 2-week estimate was too optimistic given the CFG risk; revise after the Phase 0 compiler spike.)
 
 Build: `ts.LanguageService` binding, CFG/reaching definitions, one-hop callee summaries, syntax-validity check, `slice_from_failure`, `bonsai verify`.

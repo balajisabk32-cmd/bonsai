@@ -43,7 +43,14 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/capsule.js')) {
   try {
     const input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
     if (input.cwd) {
-      if (process.argv[2] === 'record') record(input);
+      if (process.argv[2] === 'record') {
+        record(input);
+        // A commit is a natural boundary: the work is saved, so a fresh context costs nothing.
+        if (input.tool_name === 'Bash' && /\bgit\s+commit\b/.test(input.tool_input?.command || '')) {
+          process.stdout.write(JSON.stringify({ systemMessage:
+            'bonsai: committed. If the next step is a new task, update .bonsai/notes.md and /clear: notes and recent edits come back.' }));
+        }
+      }
       if (process.argv[2] === 'inject') { const out = inject(input); if (out) process.stdout.write(JSON.stringify(out)); }
     }
   } catch { /* never break the session */ }
