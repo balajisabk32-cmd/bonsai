@@ -13,7 +13,8 @@ $tasks = [ordered]@{
   refactor = 'Rename the function calcTotal to orderTotal everywhere: its definition, every caller and the tests. Behaviour must not change. Run the tests when done.'
   trace    = 'logs/app.log shows a production error from the restock endpoint. Find the root cause in src/ and fix it so it cannot happen again. Keep the existing tests passing.'
 }
-$common = @('--model', $Model, '--output-format', 'json', '--max-budget-usd', '1', '--permission-mode', 'acceptEdits',
+$common = @('--model', $Model, '--output-format', 'json', '--max-budget-usd', '1', '--permission-mode', 'acceptEdits', '--strict-mcp-config', # no MCP servers in either arm: they loaded unevenly
+
   '--allowedTools', 'Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'PowerShell')
 
 function Run-One($label, $task, $extra) {

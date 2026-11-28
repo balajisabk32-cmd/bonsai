@@ -30,7 +30,7 @@ $readOnly
 Answer in under 200 words.
 "@
 }
-$common = @('--model', 'claude-opus-5-5', '--output-format', 'json', '--max-budget-usd', '5',
+$common = @('--model', 'claude-opus-5-5', '--output-format', 'json', '--max-budget-usd', '5', '--strict-mcp-config',
   '--allowedTools', 'Read', 'Grep', 'Glob', 'Bash', 'PowerShell',
   '--disallowedTools', 'Edit', 'Write', 'NotebookEdit')
 
