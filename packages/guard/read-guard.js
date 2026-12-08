@@ -29,6 +29,28 @@ export function lowSignal(path, text) {
   return `${kind}, ${lines} lines${keys}`;
 }
 
+// Words from the user's latest prompt, to point the agent at the lines of a big file that matter for this task.
+const STOP = new Set('this that with from have what when where which there their they them then than will would should could into about make just also only some more like need want please file code read change update every does done'.split(' '));
+export function taskTerms(transcriptPath) {
+  if (!transcriptPath || !existsSync(transcriptPath)) return [];
+  const lines = readFileSync(transcriptPath, 'utf8').split('\n');
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].includes('"type":"user"')) continue;
+    let c; try { c = JSON.parse(lines[i]).message?.content; } catch { continue; }
+    const text = typeof c === 'string' ? c : Array.isArray(c) ? c.filter((b) => b.type === 'text').map((b) => b.text).join(' ') : '';
+    if (!text.trim() || text.startsWith('<')) continue; // tool results and hook/system injections are not the task
+    return [...new Set(text.toLowerCase().match(/[a-z_][\w-]{3,}/g) || [])].filter((w) => !STOP.has(w)).slice(0, 20);
+  }
+  return [];
+}
+
+export function matchingLines(text, terms, max = 12) {
+  if (!terms.length) return '';
+  const hits = [];
+  text.split('\n').forEach((l, i) => { if (hits.length < max && terms.some((t) => l.toLowerCase().includes(t))) hits.push(`${i + 1}: ${l.trim().slice(0, 120)}`); });
+  return hits.length ? `\n\nLines matching your task (${terms.slice(0, 6).join(', ')}):\n${hits.join('\n')}` : '';
+}
+
 export function decide(input, { stateDir = tmpdir() } = {}) {
   const t = input.tool_input || {};
   if (input.tool_name !== 'Read' || !t.file_path || t.offset != null || t.limit != null) return null;
@@ -67,7 +89,7 @@ export function decide(input, { stateDir = tmpdir() } = {}) {
       permissionDecisionReason:
         `bonsai: ${t.file_path} is large (${text.length} chars). Outline below. Read only what you need with offset/limit ` +
         `(e.g. offset=<start line>, limit=<end-start+1>). If you truly need the whole file, request the same full Read again.\n\n` +
-        formatOutline(o),
+        formatOutline(o) + matchingLines(text, taskTerms(input.transcript_path)),
     },
   };
 }

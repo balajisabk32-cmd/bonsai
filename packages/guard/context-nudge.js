@@ -50,10 +50,14 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/context-nudge.js') && o
     const last = existsSync(mark) ? Number(readFileSync(mark, 'utf8')) : -1;
     if (tokens >= WARN && step > last) {
       writeFileSync(mark, String(step));
+      // Also tell the model: users ignored the banner (220k average context), so the agent prepares the rotation itself.
       process.stdout.write(JSON.stringify({ systemMessage:
         `bonsai: this conversation is ${Math.round(tokens / 1000)}k tokens and every message re-sends it. ` +
         `If this is a new task, /clear first (or start a new session). ` +
-        `Notes in .bonsai/notes.md and recent edits are handed back after /clear.` }));
+        `Notes in .bonsai/notes.md and recent edits are handed back after /clear.`,
+      hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext:
+        `bonsai: context is ${Math.round(tokens / 1000)}k tokens. While doing this request, bring .bonsai/notes.md up to date ` +
+        `(decisions, open questions, next step; a few bullets). At a natural break, end your reply with one line asking the user to /clear.` } }));
     }
   } catch { /* never block the prompt */ }
   process.exit(0);

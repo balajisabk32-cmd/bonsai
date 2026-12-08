@@ -27,6 +27,7 @@ export const HOOKS = {
   PostToolUse: [
     { matcher: 'Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell', hooks: [{ type: 'command', command: cmd('guard/capsule.js', 'record') }] },
     { matcher: 'mcp__.*', hooks: [{ type: 'command', command: cmd('mcp-proxy/hook.js') }] },
+    { matcher: '.*', hooks: [{ type: 'command', command: cmd('guard/batch-nudge.js') }] },
   ],
 };
 

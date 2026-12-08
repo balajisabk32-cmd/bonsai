@@ -42,3 +42,17 @@ test('repeat reference: same output in the same scope within the window', () => 
   assert.equal(repeatRef('s', out, 'f', { dir, now: 60e3 + 31 * 60e3 }), null, 'too old');
   assert.equal(repeatRef('s', 'short', 'f', { dir, now: 0 }), null, 'small outputs pass');
 });
+
+test('"from X to Y" markers count X-Y even when other output shares the result', () => {
+  const text = 'y'.repeat(20000) + '\n[bonsai: shortened from 16000 to 1000 chars; full log: a]';
+  const line = JSON.stringify({ message: { content: [{ type: 'tool_result', content: text }] } });
+  assert.equal(gainFromLines([line]).shorten.tokens, 3750);
+});
+
+test('resent counts later API calls; contextRead sums usage once per message', async () => {
+  const { contextRead } = await import('./gain.js');
+  const call = (id) => JSON.stringify({ type: 'assistant', message: { id, usage: { input_tokens: 10, cache_read_input_tokens: 90 } } });
+  const lines = [call('a'), result('[bonsai: shortened from 4000 to 0 chars; full log: f]'), call('b'), call('b'), call('c')];
+  assert.equal(gainFromLines(lines).shorten.resent, 1000 * 2);
+  assert.equal(contextRead(lines), 300);
+});

@@ -89,6 +89,15 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/packages/mcp-proxy/hook.js\""
           }
         ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/packages/guard/batch-nudge.js\""
+          }
+        ]
       }
     ]
   }

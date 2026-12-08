@@ -13,6 +13,22 @@ test('outline finds defs and ranges across languages', () => {
   assert.deepEqual(go.defs.map((d) => d.line), [2, 4]);
   const rs = outline('pub fn a() {}\nimpl X {\n    fn b(&self) {}\n}');
   assert.deepEqual(rs.defs.map((d) => d.line), [1, 2, 3]);
+
+  const ts = outline([
+    "import {",
+    "  type Foo,",
+    "  type Bar,",
+    "} from './types';",
+    "export const a = (x: number): string => String(x);",
+    "export const b = async (",
+    "  req: Request,",
+    "): Promise<void> => {",
+    "  return;",
+    "};",
+    "const c = <T>(x: T): T => x;",
+    "const notFn = (1 + 2) * 3;",
+  ].join('\n'));
+  assert.deepEqual(ts.defs.map((d) => [d.line, d.end]), [[5, 5], [6, 10], [11, 12]]);
 });
 
 test('denies first full read of a big file, allows retry and ranged reads', () => {
@@ -99,4 +115,24 @@ test('context nudge reads the last usage', async () => {
   const { lastCallTime } = await import('./context-nudge.js');
   const at = (ts) => JSON.stringify({ timestamp: ts, message: { usage: { input_tokens: 1 } } });
   assert.equal(lastCallTime([at('2026-01-01T00:00:00Z'), at('2026-01-01T02:00:00Z'), '{}']), Date.parse('2026-01-01T02:00:00Z'));
+});
+
+test('read guard: task terms come from the last typed prompt and pick matching lines', async () => {
+  const { taskTerms, matchingLines } = await import('./read-guard.js');
+  const dir = mkdtempSync(join(tmpdir(), 'bonsai-'));
+  const t = join(dir, 't.jsonl');
+  writeFileSync(t, [JSON.stringify({ type: 'user', message: { content: 'fix the coupon discount bug' } }),
+    JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: 'x' }] } })].join('\n'));
+  const terms = taskTerms(t);
+  assert.deepEqual(terms, ['coupon', 'discount']);
+  assert.match(matchingLines('a\nconst coupon = 1\nb', terms), /2: const coupon = 1/);
+  assert.equal(matchingLines('nothing here', terms), '');
+});
+
+test('batch nudge: counts trailing one-tool API calls since the last prompt', async () => {
+  const { singleToolStreak } = await import('./batch-nudge.js');
+  const a = (id, n) => JSON.stringify({ type: 'assistant', message: { id, content: Array(n).fill({ type: 'tool_use' }) } });
+  const prompt = JSON.stringify({ type: 'user', message: { content: 'go' } });
+  assert.equal(singleToolStreak([a('x', 1), prompt, a('p', 2), a('q', 1), a('r', 1)]), 2);
+  assert.equal(singleToolStreak([prompt, a('q', 1), a('q', 0), a('r', 1)]), 2); // blocks of one message add up
 });
