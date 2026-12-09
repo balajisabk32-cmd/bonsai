@@ -2,6 +2,7 @@
 // bonsai-mcp -- <server command>: stdio MCP proxy. Passes everything through untouched, except tools/call results,
 // whose text is minified (JSON), squeezed (logs) and capped; the full text goes to a log file the agent can read.
 // Works with any MCP client (Claude Code, Codex, Cursor, Gemini CLI, ...).
+import { on, knob } from '../mode.js';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { squeeze } from '../squeeze/squeeze.js';
 
-export const MAX_CHARS = Number(process.env.BONSAI_MCP_MAX_CHARS || 8000); // ~2000 tokens
+export const MAX_CHARS = knob('BONSAI_MCP_MAX_CHARS', 8000, 4000); // ~2000 tokens
 
 const logDir = () => join(process.env.LOCALAPPDATA || join(homedir(), '.cache'), 'bonsai', 'logs');
 
@@ -68,10 +69,35 @@ export function shrinkResult(msg, tool) {
   return msg;
 }
 
+// tools/list is re-sent every turn: keep names, types and structure, cut prose to its first sentence, drop examples.
+// allow/deny (tool names) are opt-in; nothing is dropped by default.
+const firstSentence = (s, max) => { const t = s.split(/(?<=[.!?])\s|\n\n/)[0].trim(); return t.length > max ? t.slice(0, max - 1) + '…' : t; };
+export function trimSchema(node) {
+  if (Array.isArray(node)) return node.map(trimSchema);
+  if (!node || typeof node !== 'object') return node;
+  const out = {};
+  for (const [k, v] of Object.entries(node)) {
+    if (k === 'examples' || k === 'example') continue;
+    out[k] = k === 'description' && typeof v === 'string' ? firstSentence(v, 120) : trimSchema(v);
+  }
+  return out;
+}
+export function trimTools(msg, { allow, deny } = {}) {
+  if (!Array.isArray(msg.result?.tools)) return msg;
+  msg.result.tools = msg.result.tools
+    .filter((t) => (!allow || allow.includes(t.name)) && !deny?.includes(t.name))
+    .map((t) => ({ ...t, description: typeof t.description === 'string' ? firstSentence(t.description, 300) : t.description,
+      ...(t.inputSchema && { inputSchema: trimSchema(t.inputSchema) }) }));
+  return msg;
+}
+
 if (process.argv[1]?.replace(/\\/g, '/').endsWith('mcp-proxy/proxy.js')) {
-  const args = process.argv.slice(2);
+  let args = process.argv.slice(2);
+  const filter = {};
+  while (args[0] === '--allow' || args[0] === '--deny') { filter[args[0].slice(2)] = args[1].split(','); args = args.slice(2); }
   const [cmd, ...rest] = args[0] === '--' ? args.slice(1) : args;
-  if (!cmd) { console.error('usage: bonsai-mcp -- <mcp server command> [args]'); process.exit(2); }
+  if (!cmd) { console.error('usage: bonsai-mcp [--allow a,b] [--deny c] -- <mcp server command> [args]'); process.exit(2); }
+  const lists = new Set(); // request ids of tools/list
   const child = spawn(cmd, rest, { stdio: ['pipe', 'pipe', 'inherit'], shell: process.platform === 'win32' });
   const pending = new Map(); // request id -> tool name, for tools/call only
 
@@ -79,6 +105,7 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('mcp-proxy/proxy.js')) {
     try {
       const m = JSON.parse(line);
       if (m.method === 'tools/call' && m.id != null) pending.set(m.id, m.params?.name || 'tool');
+      if (m.method === 'tools/list' && m.id != null) lists.add(m.id);
     } catch { /* not ours to judge: forward as is */ }
     child.stdin.write(line + '\n');
   });
@@ -92,7 +119,7 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('mcp-proxy/proxy.js')) {
         const tool = pending.get(m.id);
         pending.delete(m.id);
         if (m.result) out = JSON.stringify(shrinkResult(m, tool));
-      }
+      } else if (m.id != null && lists.delete(m.id) && on('passive')) out = JSON.stringify(trimTools(m, filter));
     } catch { /* forward unparseable lines untouched */ }
     process.stdout.write(out + '\n');
   });

@@ -1,0 +1,124 @@
+﻿{
+    "duration_api_ms":  23769,
+    "stop_reason":  "end_turn",
+    "session_id":  "321d903f-c9de-4372-a058-bbc5e925bef2",
+    "total_cost_usd":  0.1447436,
+    "usage":  {
+                  "input_tokens":  16,
+                  "cache_creation_input_tokens":  24049,
+                  "cache_read_input_tokens":  267548,
+                  "output_tokens":  2163,
+                  "output_tokens_details":  {
+                                                "thinking_tokens":  92
+                                            },
+                  "server_tool_use":  {
+                                          "web_search_requests":  0,
+                                          "web_fetch_requests":  0
+                                      },
+                  "service_tier":  "standard",
+                  "cache_creation":  {
+                                         "ephemeral_1h_input_tokens":  24049,
+                                         "ephemeral_5m_input_tokens":  0
+                                     },
+                  "inference_geo":  "global",
+                  "iterations":  [
+                                     {
+                                         "input_tokens":  2,
+                                         "output_tokens":  563,
+                                         "cache_read_input_tokens":  38870,
+                                         "cache_creation_input_tokens":  207,
+                                         "cache_creation":  {
+                                                                "ephemeral_5m_input_tokens":  0,
+                                                                "ephemeral_1h_input_tokens":  207
+                                                            },
+                                         "type":  "message"
+                                     }
+                                 ],
+                  "speed":  "standard",
+                  "fallback_credit":  null
+              },
+    "modelUsage":  {
+                       "claude-haiku-5-5":  {
+                                                "inputTokens":  1218,
+                                                "outputTokens":  18,
+                                                "cacheReadInputTokens":  0,
+                                                "cacheCreationInputTokens":  0,
+                                                "webSearchRequests":  0,
+                                                "costUSD":  0.00013079999999999998,
+                                                "contextWindow":  1000000,
+                                                "maxOutputTokens":  128000,
+                                                "thinkingTokens":  0,
+                                                "cacheCreationEphemeral5mInputTokens":  0,
+                                                "cacheCreationEphemeral1hInputTokens":  0,
+                                                "canonicalModel":  "claude-haiku-5-5",
+                                                "provider":  "firstParty",
+                                                "costBasis":  "list"
+                                            },
+                       "claude-sonnet-5-5":  {
+                                                 "inputTokens":  16,
+                                                 "outputTokens":  2163,
+                                                 "cacheReadInputTokens":  267548,
+                                                 "cacheCreationInputTokens":  24049,
+                                                 "webSearchRequests":  0,
+                                                 "costUSD":  0.14461279999999999,
+                                                 "contextWindow":  1000000,
+                                                 "maxOutputTokens":  128000,
+                                                 "thinkingTokens":  92,
+                                                 "cacheCreationEphemeral5mInputTokens":  0,
+                                                 "cacheCreationEphemeral1hInputTokens":  24049,
+                                                 "canonicalModel":  "claude-sonnet-5-5",
+                                                 "provider":  "firstParty",
+                                                 "costBasis":  "list"
+                                             }
+                   },
+    "permission_denials":  [
+
+                           ],
+    "terminal_reason":  "completed",
+    "fast_mode_state":  "off",
+    "fast_mode_disabled_reason":  "sdk_opt_in_required",
+    "subagent_stats":  {
+                           "spawned":  0,
+                           "requested":  {
+                                             "background":  0,
+                                             "foreground":  0,
+                                             "unset":  0
+                                         },
+                           "started_in_background":  0,
+                           "max_depth":  0,
+                           "spawned_by_subagents":  0,
+                           "completed":  0,
+                           "failed":  0,
+                           "killed":  {
+                                          "parent":  0,
+                                          "user":  0,
+                                          "system":  0
+                                      },
+                           "refused":  {
+                                           "depth_limit":  0,
+                                           "concurrency_limit":  0,
+                                           "budget":  0
+                                       },
+                           "by_type":  {
+
+                                       }
+                       },
+    "safety_stops":  0,
+    "is_error":  false,
+    "num_turns":  10,
+    "subtype":  "success",
+    "api_error_status":  null,
+    "result":  "I fixed the root cause in `restock` (`src/inventory.js`), but I couldn\u0027t reproduce the production error, and two other test files fail. I didn\u0027t touch those two.\n\n**Root cause:** `restock` only checked `typeof qty === \u0027number\u0027`. A call with a negative quantity, like the `qty=-15` in the log, was applied as-is. That took SKU-7 from 3 to -12 and caused the 500. `NaN`, `Infinity` and fractional quantities passed the same check.\n\n**Fix:** `restock` now throws a `RangeError` unless `qty` is a positive integer, and it throws before it changes any stock.\n\n**Test results:**\n- **`test/inventory.test.js`:** all 25 tests pass. None of them call `restock`, so the fix itself has no test coverage.\n- **`test/cart.test.js` and `test/csv.test.js`:** one test fails in each. The csv failure is a quoted-field parsing bug (`\"Doe, Jane\"` is split into two fields). `src/cart.js` doesn\u0027t import or use `restock`, so my change didn\u0027t cause these. I didn\u0027t compare against a run from before my edit, because the directory isn\u0027t a git repo.\n\n**Gaps:**\n- `src/api/restock.js`, the handler named in the log trace, isn\u0027t in this tree. The handler will now get a thrown `RangeError` for bad input, and it needs to catch that and return a 400. Otherwise the endpoint still returns a 500, just from a different exception.\n- If any caller legitimately used negative `qty` to decrement stock, it will now fail. Nothing under `src/` or `test/` does that, but I can\u0027t see the handler.\n\nI can add `restock` tests for the new validation if you want them.",
+    "ttft_ms":  2749,
+    "type":  "result",
+    "duration_ms":  31178,
+    "uuid":  "ae8b2252-96aa-4f52-a0c6-e6fb44d84ca7",
+    "ttft_stream_ms":  2151,
+    "time_to_request_ms":  591,
+    "first_content_frame_ms":  2153,
+    "queued_turn_count":  0,
+    "result_index":  0,
+    "credential_expires_at":  "2026-12-25T14:52:58.703Z",
+    "pass":  true,
+    "check":  "PASS"
+}

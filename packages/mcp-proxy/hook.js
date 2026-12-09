@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // PostToolUse hook for Claude Code: shrink text output of any MCP tool, including the desktop app's built-in ones
 // (browser, etc.) that no proxy can wrap. Same rules as the proxy: minify JSON, squeeze logs, cap, full text on disk.
+import { on, knob } from '../mode.js';
 import { readFileSync, appendFileSync } from 'node:fs';
 import { shrinkText } from './proxy.js';
 import { repeatRef } from '../squeeze/seen.js';
@@ -31,7 +32,7 @@ export function shrinkOutput(resp, tool) {
   return Array.isArray(resp) ? out : { ...resp, content: out };
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('mcp-proxy/hook.js')) {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('mcp-proxy/hook.js') && on('passive')) {
   try {
     const input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
     const log = process.argv[2] || process.env.BONSAI_HOOK_LOG; // debug only: what the hook received

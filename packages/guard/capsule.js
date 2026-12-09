@@ -4,6 +4,7 @@
 //   capsule.js inject  (SessionStart): hand the notes + activity back to the agent after /clear, compaction or resume
 // Files live in <project>/.bonsai/: notes.md (written by the agent: decisions, ruled out, next steps)
 // and activity.json (written by this hook). The folder ignores itself in git.
+import { on, knob } from '../mode.js';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -39,7 +40,7 @@ export function inject(input) {
   return { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: parts.join('\n\n') } };
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/capsule.js')) {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/capsule.js') && on('passive')) {
   try {
     const input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
     if (input.cwd) {

@@ -2,6 +2,7 @@
 // PreToolUse hook for Claude Code's built-in browser: screenshots without an explicit scale get BONSAI_SHOT_SCALE
 // (default 0.5 = about a quarter of the image tokens). Click coordinates stay in the full-size frame, so actions are unaffected.
 // An explicit scale from the agent always wins.
+import { on, knob } from '../mode.js';
 import { readFileSync } from 'node:fs';
 
 // 0.49, not 0.5: agents pick round scales themselves, so this value marks Bonsai's screenshots for `bonsai gain`.
@@ -23,7 +24,7 @@ export function scaleShots(tool, input) {
   return null;
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('mcp-proxy/shot.js')) {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('mcp-proxy/shot.js') && on('passive')) {
   try {
     const { tool_name, tool_input } = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
     const updated = scaleShots(tool_name || '', tool_input);

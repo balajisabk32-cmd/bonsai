@@ -26,7 +26,7 @@ const rows = readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) 
     input: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0),
     output: u.output_tokens || 0,
     bonsaiSaved: Math.round(Object.values(g).reduce((a, v) => a + v.tokens, 0)),
-    error: r.is_error ? r.subtype : '', answer: (r.result || '').replace(/\s+/g, ' ').slice(0, 160),
+    pass: r.pass, error: r.is_error ? r.subtype : '', answer: (r.result || '').replace(/\s+/g, ' ').slice(0, 160),
   };
 });
 console.table(rows.map(({ answer, ...rest }) => rest));
@@ -38,6 +38,19 @@ for (const task of [...new Set(rows.map((r) => parse(r.run).task)), '(all tasks)
   const [off, on] = [pick('off'), pick('on')];
   const pct = (k) => `${(100 * (avg(on, k) / avg(off, k) - 1)).toFixed(0)}%`;
   console.log(`${task.padEnd(12)} off $${avg(off, 'usd').toFixed(3)} / on $${avg(on, 'usd').toFixed(3)} (${pct('usd')}) | ` +
-    `turns ${avg(off, 'turns').toFixed(1)} / ${avg(on, 'turns').toFixed(1)} (${pct('turns')}) | input ${pct('input')} | output ${pct('output')}`);
+    `turns ${avg(off, 'turns').toFixed(1)} / ${avg(on, 'turns').toFixed(1)} (${pct('turns')}) | input ${pct('input')} | output ${pct('output')}` +
+    (off.some((r) => r.pass != null) ? ` | pass ${off.filter((r) => r.pass).length}/${off.length} / ${on.filter((r) => r.pass).length}/${on.length}` : ''));
+}
+
+// Cost change with a 95% bootstrap CI: resample runs within each task and side, geometric mean of per-task ratios.
+const tasks = [...new Set(rows.map((r) => parse(r.run).task))];
+const cost = (t, side) => rows.filter((r) => parse(r.run).task === t && parse(r.run).side === side).map((r) => r.usd || 0);
+const ratio = (draw) => Math.exp(tasks.reduce((a, t) => a + Math.log(avg(draw(cost(t, 'on')).map((usd) => ({ usd })), 'usd') /
+  avg(draw(cost(t, 'off')).map((usd) => ({ usd })), 'usd')), 0) / tasks.length);
+if (tasks.every((t) => cost(t, 'on').length && cost(t, 'off').length)) {
+  const resample = (xs) => xs.map(() => xs[Math.floor(Math.random() * xs.length)]);
+  const boots = Array.from({ length: 2000 }, () => ratio(resample)).sort((a, b) => a - b);
+  const p = (x) => `${(100 * (x - 1)).toFixed(0)}%`;
+  console.log(`\nCost change (geo-mean of per-task ratios): ${p(ratio((xs) => xs))}  95% CI [${p(boots[50])}, ${p(boots[1949])}]`);
 }
 for (const r of rows) console.log(`\n[${r.run}] ${r.answer}`);

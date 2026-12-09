@@ -1,0 +1,7 @@
+{
+  "name": "bonsai-marketplace",
+  "owner": { "name": "Balaji" },
+  "plugins": [
+    { "name": "bonsai", "source": "./", "description": "Token-saving hooks and modes for Claude Code" }
+  ]
+}

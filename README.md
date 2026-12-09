@@ -26,7 +26,27 @@ agent can use, and reporting tools that show where the money goes.
 
 ## Results
 
-**A/B benchmark**: read-only tasks (code review, lint report, route and data trace) on a real 345-file Next.js
+<p align="center">
+  <strong>−31% turns</strong> &nbsp;·&nbsp; <strong>−21% input tokens</strong> &nbsp;·&nbsp; <strong>−6% cost</strong> &nbsp;·&nbsp; <strong>9/9 hidden checks passed, same as without</strong>
+</p>
+
+**Edit benchmark** (2026-11-28): three multi-turn edit tasks (fix failing tests, rename across callers, trace a bug
+from a noisy log), each run in a fresh copy of a small app and graded by a hidden check the agent never sees.
+Claude Code 2.1.330, `claude-sonnet-5-5`, 3 runs per task per side, no MCP servers in either arm
+([method and raw numbers](bench/RESULTS.md#edit-benchmark-2026-11-28)):
+
+| Task | Without Bonsai | With Bonsai | Cost | Turns | Hidden checks |
+|---|---|---|---|---|---|
+| Trace a bug from a 1,500-line log | $0.140 | $0.117 | **−17%** | 9.7 → 7.0 | 3/3 → 3/3 |
+| Fix failing tests | $0.101 | $0.100 | −1% | 8.0 → 4.0 | 3/3 → 3/3 |
+| Rename across callers | $0.093 | $0.094 | +2% | 5.0 → 4.7 | 3/3 → 3/3 |
+| **All tasks** | **$0.111** | **$0.104** | **−6%** [−8%, −3%] | **−31%** | **9/9 → 9/9** |
+
+> Cost: geometric mean of per-task ratios, 95% bootstrap CI in brackets. The saving grows with noise: the task
+> with a big log and module saves 17%, the two small ones break even because Bonsai's fixed setup (~1.2k tokens)
+> roughly cancels what it trims. Short tasks (~$0.10 each), small sample; longer sessions and Opus not yet tested.
+
+**Read-only benchmark**: tasks (code review, lint report, route and data trace) on a real 345-file Next.js
 app, Claude Code 2.1.330, `claude-opus-5-5`, 11 runs per side over three rounds
 ([method and raw numbers](bench/RESULTS.md)):
 

@@ -23,6 +23,15 @@ export function usedSkills(lines) {
   return used;
 }
 
+// Context size of the first API call of a session.
+export function firstContext(lines) {
+  for (const l of lines) {
+    if (!l.includes('"usage"')) continue;
+    try { const u = JSON.parse(l).message?.usage; if (u) return (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0); } catch { /* partial line */ }
+  }
+  return 0;
+}
+
 function* jsonl(dir) {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
@@ -54,10 +63,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     }
     console.log(`restored ${n} skills`); process.exit(0);
   }
-  const used = new Map();
+  const used = new Map(), starts = [];
   for (const f of existsSync(PROJECTS) ? jsonl(PROJECTS) : []) {
-    for (const [k, v] of usedSkills(readFileSync(f, 'utf8').split('\n'))) used.set(k, (used.get(k) || 0) + v);
+    const lines = readFileSync(f, 'utf8').split('\n');
+    for (const [k, v] of usedSkills(lines)) used.set(k, (used.get(k) || 0) + v);
+    const first = firstContext(lines);
+    if (first) starts.push([statSync(f).mtimeMs, first]);
   }
+  // Startup context = fixed overhead paid on every turn of a session (system prompt, tools, skills, memory, hooks).
+  const recent = starts.sort((a, b) => b[0] - a[0]).slice(0, 20).map((s) => s[1]).sort((a, b) => a - b);
+  if (recent.length) console.log(`startup context (median of last ${recent.length} sessions): ~${Math.round(recent[recent.length >> 1] / 1000)}k tokens on every call`);
   const keepArg = args[args.indexOf('--keep') + 1];
   const keep = new Set(args.includes('--keep') && keepArg ? keepArg.split(',').map((s) => s.trim()) : []);
   const all = installed(SKILLS);

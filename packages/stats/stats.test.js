@@ -26,6 +26,23 @@ test('dedupes repeated usage, prices cache, attributes carry-forward', () => {
   assert.ok(Math.abs(sum - s.cost) < 1e-12, 'categories add up to the total');
 });
 
+test('spike causes: quick-turn prefix change vs pause expiry vs compaction; flagship read-only subagents', async () => {
+  const at = (id, ts, u) => JSON.stringify({ type: 'assistant', timestamp: ts, message: { id, model: 'claude-opus-5-5', usage: usage(u) } });
+  const s = analyzeLines([
+    at('a', '2026-01-01T00:00:00Z', { input_tokens: 10 }),
+    at('b', '2026-01-01T00:00:30Z', { cache_creation_input_tokens: 30000 }), // 30 s later: prefix changed
+    at('c', '2026-01-01T00:20:00Z', { cache_creation_input_tokens: 30000 }), // 20 min pause, 5m cache
+    JSON.stringify({ type: 'system', subtype: 'compact_boundary' }),
+    at('d', '2026-01-01T00:20:10Z', { cache_creation_input_tokens: 30000 }),
+  ]);
+  assert.deepEqual(Object.fromEntries(Object.entries(s.spikeCauses).map(([k, v]) => [k, v.n])),
+    { 'prefix change (quick turn)': 1, 'cache expired (pause)': 1, compaction: 1 });
+  const { flagshipReadOnly } = await import('./stats.js');
+  const sub = (name) => analyzeLines([asst('x', usage({ input_tokens: 5 }), [{ type: 'tool_use', id: 'u', name, input: {} }])], { subagent: true });
+  assert.equal(flagshipReadOnly(sub('Grep')), true);
+  assert.equal(flagshipReadOnly(sub('Edit')), false);
+});
+
 test('flags unknown models and record types', () => {
   const s = analyzeLines([
     JSON.stringify({ type: 'weird-new-type' }),

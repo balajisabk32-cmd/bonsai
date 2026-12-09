@@ -1,0 +1,124 @@
+﻿{
+    "duration_api_ms":  13293,
+    "stop_reason":  "end_turn",
+    "session_id":  "9eb7afcb-5a88-4168-9cdb-46e22c73b2b0",
+    "total_cost_usd":  0.1018323,
+    "usage":  {
+                  "input_tokens":  8,
+                  "cache_creation_input_tokens":  19632,
+                  "cache_read_input_tokens":  112496,
+                  "output_tokens":  1191,
+                  "output_tokens_details":  {
+                                                "thinking_tokens":  0
+                                            },
+                  "server_tool_use":  {
+                                          "web_search_requests":  0,
+                                          "web_fetch_requests":  0
+                                      },
+                  "service_tier":  "standard",
+                  "cache_creation":  {
+                                         "ephemeral_1h_input_tokens":  19632,
+                                         "ephemeral_5m_input_tokens":  0
+                                     },
+                  "inference_geo":  "global",
+                  "iterations":  [
+                                     {
+                                         "input_tokens":  2,
+                                         "output_tokens":  191,
+                                         "cache_read_input_tokens":  33731,
+                                         "cache_creation_input_tokens":  929,
+                                         "cache_creation":  {
+                                                                "ephemeral_5m_input_tokens":  0,
+                                                                "ephemeral_1h_input_tokens":  929
+                                                            },
+                                         "type":  "message"
+                                     }
+                                 ],
+                  "speed":  "standard",
+                  "fallback_credit":  null
+              },
+    "modelUsage":  {
+                       "claude-haiku-5-5":  {
+                                                "inputTokens":  1202,
+                                                "outputTokens":  17,
+                                                "cacheReadInputTokens":  0,
+                                                "cacheCreationInputTokens":  0,
+                                                "webSearchRequests":  0,
+                                                "costUSD":  0.00012869999999999998,
+                                                "contextWindow":  1000000,
+                                                "maxOutputTokens":  128000,
+                                                "thinkingTokens":  0,
+                                                "cacheCreationEphemeral5mInputTokens":  0,
+                                                "cacheCreationEphemeral1hInputTokens":  0,
+                                                "canonicalModel":  "claude-haiku-5-5",
+                                                "provider":  "firstParty",
+                                                "costBasis":  "list"
+                                            },
+                       "claude-sonnet-5-5":  {
+                                                 "inputTokens":  8,
+                                                 "outputTokens":  1191,
+                                                 "cacheReadInputTokens":  112496,
+                                                 "cacheCreationInputTokens":  19632,
+                                                 "webSearchRequests":  0,
+                                                 "costUSD":  0.10170359999999999,
+                                                 "contextWindow":  1000000,
+                                                 "maxOutputTokens":  128000,
+                                                 "thinkingTokens":  0,
+                                                 "cacheCreationEphemeral5mInputTokens":  0,
+                                                 "cacheCreationEphemeral1hInputTokens":  19632,
+                                                 "canonicalModel":  "claude-sonnet-5-5",
+                                                 "provider":  "firstParty",
+                                                 "costBasis":  "list"
+                                             }
+                   },
+    "permission_denials":  [
+
+                           ],
+    "terminal_reason":  "completed",
+    "fast_mode_state":  "off",
+    "fast_mode_disabled_reason":  "sdk_opt_in_required",
+    "subagent_stats":  {
+                           "spawned":  0,
+                           "requested":  {
+                                             "background":  0,
+                                             "foreground":  0,
+                                             "unset":  0
+                                         },
+                           "started_in_background":  0,
+                           "max_depth":  0,
+                           "spawned_by_subagents":  0,
+                           "completed":  0,
+                           "failed":  0,
+                           "killed":  {
+                                          "parent":  0,
+                                          "user":  0,
+                                          "system":  0
+                                      },
+                           "refused":  {
+                                           "depth_limit":  0,
+                                           "concurrency_limit":  0,
+                                           "budget":  0
+                                       },
+                           "by_type":  {
+
+                                       }
+                       },
+    "safety_stops":  0,
+    "is_error":  false,
+    "num_turns":  8,
+    "subtype":  "success",
+    "api_error_status":  null,
+    "result":  "All 30 tests now pass. Two tests were failing, and I fixed both in `src/`. I didn\u0027t change any tests.\n\n- **`src/cart.js`:** A percent coupon subtracted its value from the total as if it were a flat amount. A 25% coupon on 40 gave 15 instead of 30. It now takes that percentage off the total.\n- **`src/csv.js`:** `parseCsv` split every line on commas, so a quoted field like `\"Doe, Jane\"` was broken in two. I added a small line parser that respects double quotes, including `\"\"` as an escaped quote.",
+    "ttft_ms":  3090,
+    "type":  "result",
+    "duration_ms":  18996,
+    "uuid":  "615ed397-fac5-4e80-a1ba-60f3429d2c08",
+    "ttft_stream_ms":  2570,
+    "time_to_request_ms":  645,
+    "first_content_frame_ms":  2700,
+    "queued_turn_count":  0,
+    "result_index":  0,
+    "credential_expires_at":  "2026-12-25T14:52:58.703Z",
+    "pass":  true,
+    "check":  "PASS"
+}

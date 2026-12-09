@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // UserPromptSubmit hook: every call re-sends the whole conversation. When it has grown past BONSAI_CONTEXT_WARN tokens,
 // tell the user (once per 50k growth) that a fresh session (/clear) for a new task is cheaper. Never blocks the prompt.
+import { on, knob } from '../mode.js';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // 60k, not 120k: the capsule makes /clear cheap, and every turn past this point re-sends the whole history.
-export const WARN = Number(process.env.BONSAI_CONTEXT_WARN || 60000);
+export const WARN = knob('BONSAI_CONTEXT_WARN', 60000, 40000);
 
 // Time of the last API call, to spot an expired cache.
 export function lastCallTime(lines) {
@@ -29,7 +30,7 @@ export function lastContextTokens(lines) {
   return 0;
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/context-nudge.js')) {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/context-nudge.js') && on('passive')) {
   try {
     const { transcript_path, session_id } = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''));
     const lines = existsSync(transcript_path) ? readFileSync(transcript_path, 'utf8').split('\n') : [];
@@ -49,10 +50,14 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('guard/context-nudge.js')) {
     const last = existsSync(mark) ? Number(readFileSync(mark, 'utf8')) : -1;
     if (tokens >= WARN && step > last) {
       writeFileSync(mark, String(step));
+      // Also tell the model: users ignored the banner (220k average context), so the agent prepares the rotation itself.
       process.stdout.write(JSON.stringify({ systemMessage:
         `bonsai: this conversation is ${Math.round(tokens / 1000)}k tokens and every message re-sends it. ` +
         `If this is a new task, /clear first (or start a new session). ` +
-        `Notes in .bonsai/notes.md and recent edits are handed back after /clear.` }));
+        `Notes in .bonsai/notes.md and recent edits are handed back after /clear.`,
+      hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext:
+        `bonsai: context is ${Math.round(tokens / 1000)}k tokens. While doing this request, bring .bonsai/notes.md up to date ` +
+        `(decisions, open questions, next step; a few bullets). At a natural break, end your reply with one line asking the user to /clear.` } }));
     }
   } catch { /* never block the prompt */ }
   process.exit(0);

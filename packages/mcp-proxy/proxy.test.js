@@ -67,3 +67,13 @@ test('caps tools/call text, saves full result, leaves other messages alone', { t
   const file = text.match(/full result: (.+)\]$/)[1];
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).rows.length, 3000, 'full result kept on disk');
 });
+
+test('tools/list: prose cut to first sentence, examples dropped, names and types kept; allow/deny opt-in', async () => {
+  const { trimTools } = await import('./proxy.js');
+  const tool = (name) => ({ name, description: 'Runs a query. Long explanation follows here.', inputSchema: { type: 'object',
+    properties: { q: { type: 'string', description: 'The query. For example: SELECT 1.', examples: ['SELECT 1'] } }, required: ['q'] } });
+  const m = trimTools({ id: 1, result: { tools: [tool('a'), tool('b')] } }, { deny: ['b'] });
+  assert.deepEqual(m.result.tools, [{ name: 'a', description: 'Runs a query.', inputSchema: { type: 'object',
+    properties: { q: { type: 'string', description: 'The query.' } }, required: ['q'] } }]);
+  assert.equal(trimTools({ result: { tools: [tool('a'), tool('b')] } }).result.tools.length, 2, 'nothing dropped by default');
+});
