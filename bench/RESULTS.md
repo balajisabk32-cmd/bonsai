@@ -82,3 +82,15 @@ which cost a turn. The trace runs found the data file by searching, so the low-s
 **All valid rounds pooled (1, 3, 4; 11 runs per side): $0.394 → $0.363 per task (−8%), turns −19% to −29% in every
 round.** Bonsai reliably cuts turns and input; on short tasks like these most of the bill is the fixed prompt and the
 conversation, so the dollar saving is modest. Larger savings show up when outputs are big (files, logs, browser).
+
+## Real-use savings (from session transcripts, `node packages/stats/gain.js days N`)
+
+Counts each saved token once on entry plus once for every later API call that would have re-sent it (cache reads).
+Ignores compaction, so long compacted sessions read slightly high.
+
+| Window (to 2026-12-09) | Sessions | Context read | Saved on entry | Not re-sent | Share saved |
+|---|---|---|---|---|---|
+| Last 7 days | 96 | 928.7M | 0.4M | 26.7M | 2.8% |
+| Last 24 hours | 41 | 378.3M | 0.3M | 21.3M | 5.4% |
+
+Last 24 hours by kind: shorten 9.6M, stub 5.5M, outline 3.8M, repeat 2.5M, screenshot 0.1M, reread 0.1M.
